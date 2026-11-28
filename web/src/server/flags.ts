@@ -7,3 +7,43 @@
 export function assistantEnabled(): boolean {
   return (process.env.IZWI_FLAG_ASSISTANT ?? process.env.NEXT_PUBLIC_IZWI_FLAG_ASSISTANT) === "1";
 }
+
+export function connectionsEnabled(): boolean {
+  return process.env.IZWI_FLAG_CONNECTIONS === "1";
+}
+
+export function preferencesEnabled(): boolean {
+  return process.env.IZWI_FLAG_PREFERENCES === "1";
+}
+
+export function languagesEnabled(): boolean {
+  return process.env.IZWI_FLAG_LANGUAGES === "1";
+}
+
+export function spatialRestoreEnabled(): boolean {
+  return process.env.IZWI_FLAG_SPATIAL_RESTORE === "1";
+}
+
+export function policyPrecheckEnabled(): boolean {
+  return process.env.IZWI_FLAG_POLICY_PRECHECK === "1";
+}
+
+export function starterTemplatesEnabled(): boolean {
+  return process.env.IZWI_FLAG_STARTER_TEMPLATES === "1";
+}
+
+export function scheduledPostsEnabled(): boolean {
+  return process.env.IZWI_FLAG_SCHEDULED_POSTS === "1";
+}
+
+export function homeTipsEnabled(): boolean {
+  return process.env.IZWI_FLAG_HOME_TIPS === "1";
+}
+
+export function designStageEnabled(): boolean {
+  return process.env.IZWI_FLAG_DESIGN === "1";
+}
+
+export function seasonalLooksEnabled(): boolean {
+  return process.env.IZWI_FLAG_SEASONAL_LOOKS === "1";
+}

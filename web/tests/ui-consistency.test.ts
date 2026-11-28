@@ -8,7 +8,10 @@ import { describe, expect, it } from "vitest";
 
 const src = path.join(__dirname, "..", "src");
 const EXEMPT = /(tokens\.css|scene3d|spatial|room[\\/]|SpatialCanvas|Strand|layout\.tsx|design[\\/]page|NightBackdrop|RoomScene|StoryRoom)/;
-const TOKEN_DEFINITIONS = /^\s*--[a-z0-9-]+:\s*#/; // palette definitions in globals.css are the source of the tokens
+// A custom property with a colour is a definition, not a use: palette and theme presets (data-izwi-theme, data-izwi-accent) define tokens.
+const TOKEN_DEFINITIONS = /--[a-z0-9-]+:\s*#/;
+// The text-size presets for accessibility are a deliberate, user-chosen scale (data-izwi-text-size).
+const USER_TEXT_SIZE = /data-izwi-text-size/;
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const f of readdirSync(dir)) {
@@ -24,7 +27,7 @@ const lines = (rule: RegExp) =>
   files.flatMap((f) =>
     readFileSync(f, "utf8").split("\n")
       .map((l, i) => ({ l, i }))
-      .filter(({ l }) => rule.test(l) && !/^\s*(\/\/|\/\*|\*)/.test(l) && !TOKEN_DEFINITIONS.test(l))
+      .filter(({ l }) => rule.test(l) && !/^\s*(\/\/|\/\*|\*)/.test(l) && !TOKEN_DEFINITIONS.test(l) && !USER_TEXT_SIZE.test(l))
       .map(({ l, i }) => `${path.relative(src, f)}:${i + 1} ${l.trim().slice(0, 100)}`),
   );
 

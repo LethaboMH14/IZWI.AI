@@ -512,6 +512,95 @@ ALTER TABLE upload_session ADD COLUMN multipart_id TEXT;
 ALTER TABLE upload_session ADD COLUMN bytes BIGINT CHECK (bytes IS NULL OR bytes >= 0);
 ALTER TABLE upload_session ADD COLUMN finished_at BIGINT;`,
   },
+  {
+    version: 10,
+    name: "per-user studio appearance preferences",
+    sql: `CREATE TABLE user_preferences (
+  user_id TEXT PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+  theme TEXT NOT NULL DEFAULT 'approved' CHECK (theme IN ('approved','warm','high-contrast')),
+  accent TEXT NOT NULL DEFAULT 'amber' CHECK (accent IN ('amber','terracotta','forest','ocean')),
+  font_pair TEXT NOT NULL DEFAULT 'project' CHECK (font_pair IN ('project','clean')),
+  text_size TEXT NOT NULL DEFAULT 'standard' CHECK (text_size IN ('standard','large','larger')),
+  reduced_motion INTEGER NOT NULL DEFAULT 0 CHECK (reduced_motion IN (0,1)),
+  updated_at BIGINT NOT NULL
+);`,
+  },
+  {
+    version: 11,
+    name: "creator greeting language preferences",
+    sql: `ALTER TABLE user_preferences ADD COLUMN languages TEXT NOT NULL DEFAULT '["en"]';`,
+  },
+  {
+    version: 12,
+    name: "platform policy pre-check records",
+    sql: `CREATE TABLE policy_check (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  output_id TEXT NOT NULL REFERENCES output(id) ON DELETE CASCADE,
+  platform TEXT NOT NULL,
+  result TEXT NOT NULL CHECK (result IN ('pass','review','block')),
+  findings TEXT NOT NULL,
+  checked_at BIGINT NOT NULL,
+  checked_by TEXT NOT NULL,
+  UNIQUE (output_id, platform)
+);`,
+  },
+  {
+    version: 13,
+    name: "manual post schedule and export records",
+    sql: `CREATE TABLE post_schedule (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  output_id TEXT NOT NULL REFERENCES output(id) ON DELETE CASCADE,
+  platform TEXT NOT NULL CHECK (platform IN ('youtube','tiktok','instagram','facebook')),
+  scheduled_at BIGINT NOT NULL,
+  timezone TEXT NOT NULL DEFAULT 'Africa/Johannesburg',
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  tags TEXT NOT NULL DEFAULT '[]',
+  policy_status TEXT NOT NULL CHECK (policy_status IN ('pass','review')),
+  acknowledged_by TEXT,
+  status TEXT NOT NULL DEFAULT 'manual_export' CHECK (status IN ('manual_export','cancelled')),
+  created_by TEXT NOT NULL,
+  created_at BIGINT NOT NULL
+);`,
+  },
+  {
+    version: 14,
+    name: "creator niche preference for Home tips",
+    sql: `ALTER TABLE user_preferences ADD COLUMN creator_niche TEXT NOT NULL DEFAULT 'podcast';`,
+  },
+  {
+    version: 15,
+    name: "saved design text mock-ups",
+    sql: `CREATE TABLE design_draft (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+  created_by TEXT NOT NULL,
+  artifact TEXT NOT NULL CHECK (artifact IN ('thumbnail','cover','poster','countdown','illustration')),
+  platform TEXT NOT NULL CHECK (platform IN ('youtube','tiktok','instagram','facebook','general')),
+  headline TEXT NOT NULL CHECK (length(headline) <= 100),
+  subtitle TEXT NOT NULL DEFAULT '' CHECK (length(subtitle) <= 180),
+  accent TEXT NOT NULL CHECK (accent IN ('amber','terracotta','forest','ocean')),
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','approved')),
+  created_at BIGINT NOT NULL,
+  approved_at BIGINT
+);`,
+  },
+  {
+    version: 16,
+    name: "opt-in seasonal look proposals",
+    sql: `ALTER TABLE user_preferences ADD COLUMN seasonal_looks INTEGER NOT NULL DEFAULT 0 CHECK (seasonal_looks IN (0,1));
+CREATE TABLE seasonal_proposal (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  seasonal_id TEXT NOT NULL,
+  result TEXT NOT NULL CHECK (result IN ('accepted','dismissed')),
+  created_at BIGINT NOT NULL
+);`,
+  },
 ];
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
 

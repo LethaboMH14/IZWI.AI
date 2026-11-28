@@ -20,16 +20,25 @@ const A = { project: "prj_a", clip: "clp_a", line: "ln_a", track: "trk_a", perso
 const ROUTES: Entry[] = [
   { path: "auth/[...all]", params: {}, methods: { GET: {}, POST: {} }, kind: "library" },
   { path: "glossary", params: {}, methods: { POST: { json: { term: "Thabiso" } } }, kind: "session" },
+  { path: "home-inspiration", params: {}, methods: { GET: {}, PATCH: { json: { niche: "podcast" } } }, kind: "session" },
   { path: "items/[kind]/[id]", params: { kind: "clip", id: A.clip }, methods: { GET: {}, PATCH: { json: { status: "dropped" } }, DELETE: {} }, kind: "session" },
   { path: "media/[id]", params: { id: A.asset }, methods: { GET: {} }, kind: "session" },
   { path: "plan", params: {}, methods: { GET: {}, POST: { json: { projectId: A.project, prompt: "make three clips" } } }, kind: "session" },
   { path: "plan/[id]", params: { id: A.plan }, methods: { POST: { json: { action: "approve" } } }, kind: "session" },
+  { path: "post-schedules", params: {}, methods: { GET: {}, POST: { json: { outputId: "out_a", platform: "youtube", scheduledAt: Date.now() + 3600000, timezone: "Africa/Johannesburg", title: "x", description: "", tags: [], acknowledgeReview: false } } }, kind: "session" },
+  { path: "policy-check", params: {}, methods: { GET: {}, POST: { json: { outputId: "out_a", platforms: ["youtube"] } } }, kind: "session" },
   { path: "projects", params: {}, methods: { GET: {}, POST: { json: { title: "x", kind: "podcast" } } }, kind: "session" },
   { path: "projects/[id]", params: { id: A.project }, methods: { GET: {}, PATCH: { json: { title: "x" } }, DELETE: {} }, kind: "session" },
   { path: "projects/[id]/[action]", params: { id: A.project, action: "declare" }, methods: { POST: { json: {} } }, kind: "session" },
   { path: "projects/[id]/assistant", params: { id: A.project }, methods: { GET: {}, POST: { json: { providerId: A.provider, text: "hi" } } }, kind: "session" },
   { path: "projects/[id]/assistant/transcribe", params: { id: A.project }, methods: { POST: {} }, kind: "session" },
+  { path: "projects/[id]/design", params: { id: A.project }, methods: { GET: {}, POST: { json: { artifact: "thumbnail", platform: "youtube", headline: "x", subtitle: "", accent: "amber" } }, PATCH: { json: { id: "dsg_missing", action: "approve" } } }, kind: "session" },
+  { path: "settings/preferences", params: {}, methods: { GET: {}, PATCH: { json: { theme: "warm", accent: "forest", fontPair: "clean", textSize: "large", reducedMotion: true } } }, kind: "session" },
+  { path: "settings/languages", params: {}, methods: { GET: {}, PATCH: { json: { languages: ["zu", "en"] } } }, kind: "session" },
+  { path: "settings/seasonal", params: {}, methods: { GET: {}, PATCH: { json: { enabled: true } } }, kind: "session" },
+  { path: "seasonal-suggestions", params: {}, methods: { GET: {}, POST: { json: { seasonalId: "festive-season", action: "dismiss" } } }, kind: "session" },
   { path: "providers", params: {}, methods: { GET: {}, POST: { json: { kind: "openai_compat", label: "x", baseUrl: "https://x.example.test/v1", model: "m", roles: ["plan"] } } }, kind: "session" },
+  { path: "providers/models", params: {}, methods: { POST: { json: { kind: "openai_compat", baseUrl: "https://x.example.test/v1" } } }, kind: "session" },
   { path: "providers/[id]", params: { id: A.provider }, methods: { PATCH: { json: { label: "taken" } }, POST: {}, DELETE: {} }, kind: "session" },
   { path: "providers/[id]/models", params: { id: A.provider }, methods: { GET: {} }, kind: "session" },
   { path: "providers/routes", params: {}, methods: { GET: {}, PUT: { json: { routes: [] } } }, kind: "session" },
@@ -37,6 +46,7 @@ const ROUTES: Entry[] = [
   { path: "public/listing/[slug]", params: { slug: "no-such-clip" }, methods: { GET: {}, POST: { json: { name: "x", contact: "x@example.test", use: "a long enough use" } } }, kind: "public" },
   { path: "public/review/[token]", params: { token: "z".repeat(32) }, methods: { GET: {}, POST: { json: { action: "decision", author: "x", decision: "approve" } } }, kind: "public" },
   { path: "system", params: {}, methods: { GET: {} }, kind: "session" },
+  { path: "starter-templates", params: {}, methods: { GET: {} }, kind: "session" },
   { path: "team", params: {}, methods: { GET: {}, POST: { json: { email: "x@example.test" } } }, kind: "session" },
   { path: "upload/[[...tus]]", params: {}, methods: { GET: {}, POST: {}, PATCH: {}, HEAD: {}, DELETE: {}, OPTIONS: {} }, kind: "tus" },
   { path: "upload/s3", params: {}, methods: { POST: { json: { projectId: A.project, filename: "a.mp4", size: 1 } } }, kind: "hosted-only" },
@@ -54,6 +64,14 @@ const writes = (m: string) => !["GET", "HEAD", "OPTIONS"].includes(m);
 let db: Db;
 beforeAll(async () => {
   process.env.IZWI_FLAG_ASSISTANT = "1";
+  process.env.IZWI_FLAG_PREFERENCES = "1";
+  process.env.IZWI_FLAG_LANGUAGES = "1";
+  process.env.IZWI_FLAG_POLICY_PRECHECK = "1";
+  process.env.IZWI_FLAG_STARTER_TEMPLATES = "1";
+  process.env.IZWI_FLAG_SCHEDULED_POSTS = "1";
+  process.env.IZWI_FLAG_HOME_TIPS = "1";
+  process.env.IZWI_FLAG_DESIGN = "1";
+  process.env.IZWI_FLAG_SEASONAL_LOOKS = "1";
   db = await openTestDb();
   await db.execScript(`CREATE TABLE IF NOT EXISTS invitation (id TEXT PRIMARY KEY, "organizationId" TEXT, email TEXT, role TEXT, status TEXT, "expiresAt" TEXT)`);
   await seedWorkspace(db, "org_a", "own_a", A.project);
@@ -80,7 +98,7 @@ beforeAll(async () => {
   ];
   for (const s of sql) await db.run(s);
 }, 60_000);
-afterAll(async () => await closeTestDb(db));
+afterAll(async () => { delete process.env.IZWI_FLAG_PREFERENCES; delete process.env.IZWI_FLAG_LANGUAGES; delete process.env.IZWI_FLAG_POLICY_PRECHECK; delete process.env.IZWI_FLAG_STARTER_TEMPLATES; delete process.env.IZWI_FLAG_SCHEDULED_POSTS; delete process.env.IZWI_FLAG_HOME_TIPS; delete process.env.IZWI_FLAG_DESIGN; delete process.env.IZWI_FLAG_SEASONAL_LOOKS; await closeTestDb(db); });
 beforeEach(() => { hoisted.session = null; });
 
 const TABLES = ["project", "asset", "clip", "caption_track", "caption_line", "person", "share_link", "job", "output", "listing", "enquiry", "comment", "provider", "plan_run", "declaration", "consent", "model_route", "workspace_pref"];
@@ -219,6 +237,7 @@ describe("roles", () => {
   const adminOnly: [string, string, Record<string, string>, unknown?][] = [
     ["projects/[id]", "DELETE", { id: A.project }],
     ["providers", "POST", {}, { kind: "openai_compat", label: "x", baseUrl: "https://x.example.test/v1", model: "m", roles: ["plan"] }],
+    ["providers/models", "POST", {}, { kind: "openai_compat", baseUrl: "https://x.example.test/v1" }],
     ["providers/[id]", "PATCH", { id: A.provider }, { label: "taken" }], ["providers/[id]", "POST", { id: A.provider }], ["providers/[id]", "DELETE", { id: A.provider }],
     ["providers/[id]/models", "GET", { id: A.provider }], ["providers/routes", "PUT", {}, { routes: [] }],
     ["team", "POST", {}, { email: "x@example.test", role: "admin" }], ["workspace/audit", "GET", {}],

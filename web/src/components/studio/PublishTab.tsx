@@ -5,6 +5,9 @@ import { langName } from "@/lib/languages";
 import { bytes, clock, media, ago } from "@/lib/format";
 import type { TabProps } from "./types";
 import { Err, Pill, dateOf, useAct } from "./parts";
+import { PolicyPrecheck } from "./PolicyPrecheck";
+import { StarterTemplateLibrary } from "@/components/studio/StarterTemplateLibrary";
+import { ScheduleExport } from "@/components/studio/ScheduleExport";
 
 const PRESETS = [
   { id: "vertical", label: "9:16 vertical", use: "Reels, Shorts, TikTok" },
@@ -96,6 +99,8 @@ function OutputRow({ o, state, refresh }: { o: Output } & Pick<TabProps, "state"
           {o.asset.sha256 ? <> · <span className="mono">sha256 {o.asset.sha256.slice(0, 8)}</span></> : null}
         </p>
       )}
+      {o.status === "ready" && <PolicyPrecheck outputId={o.id} />}
+      {o.status === "ready" && <ScheduleExport outputId={o.id} title={clip?.title ?? ""} />}
       {o.posted ? (
         <p className="st-ok">You report posting on {o.posted.platform}{o.posted.url ? <> · <a className="link" href={o.posted.url} target="_blank" rel="noreferrer">open</a></> : ""}. Recorded on {dateOf(o.posted.at)}.</p>
       ) : o.status === "ready" ? (
@@ -130,6 +135,7 @@ export function PublishTab(props: TabProps) {
     <div className="st">
       <section className="st-card" aria-labelledby="pb-render">
         <h2 id="pb-render">Render a clip</h2>
+        <StarterTemplateLibrary instance="publish" compact />
         <p className="st-intro">Render and download. Post it yourself.</p>
         {kept.length === 0 ? (
           <div className="st-empty">

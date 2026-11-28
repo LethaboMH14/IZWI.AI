@@ -5,6 +5,18 @@ import { KIND_LABEL } from "@/lib/kinds";
 import { one } from "@/server/db";
 import { pageCtx } from "@/server/guard";
 import { projectList } from "@/server/state";
+import { languagesEnabled } from "@/server/flags";
+import { readCreatorLanguages } from "@/server/languages";
+import { greetingFor } from "@/lib/greetings";
+import { starterTemplatesEnabled } from "@/server/flags";
+import { StarterTemplateLibrary } from "@/components/studio/StarterTemplateLibrary";
+import { homeTipsEnabled } from "@/server/flags";
+import { readCreatorNiche } from "@/server/niche";
+import { HomeInspiration } from "@/components/home/HomeInspiration";
+import { seasonalLooksEnabled } from "@/server/flags";
+import { seasonalLooksOptedIn } from "@/server/seasonal";
+import { seasonalSuggestion } from "@/lib/seasonal-calendar";
+import { SeasonalSuggestion } from "@/components/home/SeasonalSuggestion";
 import "../entry.css";
 import "../stories.css";
 
@@ -14,6 +26,9 @@ export default async function Home() {
   const ctx = await pageCtx();
   const rows = await projectList(ctx);
   const ws = await one<{ name: string }>(`SELECT name FROM organization WHERE id = ?`, ctx.workspaceId);
+  const greeting = languagesEnabled() ? greetingFor(await readCreatorLanguages(ctx.userId)) : null;
+  const creatorNiche = homeTipsEnabled() ? await readCreatorNiche(ctx.userId) : null;
+  const seasonalIdea = seasonalLooksEnabled() && await seasonalLooksOptedIn(ctx.userId) ? seasonalSuggestion() : null;
   const cards: StoryCard[] = rows.map((p) => ({
     id: p.id,
     title: p.title,
@@ -27,7 +42,10 @@ export default async function Home() {
   }));
   return (
     <div className="st-page">
-      <StoriesBoard cards={cards} workspace={ws?.name ?? "Workspace"} newStory={<NewStory empty={cards.length === 0} />} />
+      <StoriesBoard cards={cards} workspace={ws?.name ?? "Workspace"} greeting={greeting ? `${greeting.text}, ${ctx.userName}` : null} newStory={<NewStory empty={cards.length === 0} />} />
+      {starterTemplatesEnabled() && <StarterTemplateLibrary instance="home" compact />}
+      {creatorNiche && <HomeInspiration initialNiche={creatorNiche} />}
+      {seasonalIdea && <SeasonalSuggestion idea={seasonalIdea} />}
     </div>
   );
 }
