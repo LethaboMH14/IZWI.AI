@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { TabProps } from "./types";
+import "@/app/stages.css";
 
 type Artifact = "thumbnail" | "cover" | "poster" | "countdown" | "illustration";
 type Draft = { id: string; artifact: Artifact; platform: string; headline: string; subtitle: string; accent: string; status: "draft" | "approved"; created_at?: number; approved_at?: number };
