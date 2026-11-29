@@ -29,14 +29,30 @@ async function person(p: { ws: string; project: string }, id: string, name: stri
 async function appearance(personId: string, startMs: number, endMs: number) {
   await db.run(`INSERT INTO appearance (id, person_id, start_ms, end_ms) VALUES (?, ?, ?, ?)`, `app_${personId}_${startMs}`, personId, startMs, endMs);
 }
-async function consent(p: { ws: string; project: string; user: string }, personId: string, status: string, requestedAt: number) {
+async function consent(p: { ws: string; project: string; user: string }, personId: string, status: string, requestedAt: number, scope = "appearance") {
   await db.run(
-    `INSERT INTO consent (id, workspace_id, project_id, person_id, scope, status, statement, requested_by, requested_at, updated_at) VALUES (?, ?, ?, ?, 'appearance', ?, 'Synthetic consent statement.', ?, ?, ?)`,
-    `con_${personId}_${requestedAt}`, p.ws, p.project, personId, status, p.user, requestedAt, requestedAt,
+    `INSERT INTO consent (id, workspace_id, project_id, person_id, scope, status, statement, requested_by, requested_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'Synthetic consent statement.', ?, ?, ?)`,
+    `con_${personId}_${requestedAt}`, p.ws, p.project, personId, scope, status, p.user, requestedAt, requestedAt,
   );
 }
 
 describe("rights gate", () => {
+  it("releases a voice-only yes but marks the picture to be blurred", async () => {
+    const { blurNote } = await import("../src/server/rights");
+    const p = await project();
+    await declare(p);
+    await person(p, "per_voice", "Sipho", 1);
+    await consent(p, "per_voice", "granted", 1, "voice");
+    const gate = await gateFor(p.project, 0, 30_000);
+    expect(gate.ok).toBe(true);
+    expect(gate.blur).toEqual([{ personId: "per_voice", name: "Sipho" }]);
+    expect(blurNote(gate)).toMatch(/^Picture blurred: Sipho agreed to voice only/);
+    await consent(p, "per_voice", "granted", 2, "appearance");
+    const after = await gateFor(p.project, 0, 30_000);
+    expect(after.blur).toEqual([]);
+    expect(blurNote(after)).toBeNull();
+  });
+
   it("holds a clip until the creator has declared the work", async () => {
     const p = await project();
     const gate = await gateFor(p.project, 0, 30_000);

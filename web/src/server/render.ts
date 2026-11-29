@@ -16,7 +16,7 @@ export const isPreset = (p: string): p is PresetId => Object.hasOwn(PRESETS, p);
 
 export async function renderClip(o: {
   src: string; out: string; workDir: string; startMs: number; endMs: number; preset: PresetId;
-  hasVideo: boolean; hasAudio: boolean; ass?: string; onProgress?: (p: number) => void; signal?: AbortSignal;
+  hasVideo: boolean; hasAudio: boolean; blurPicture?: boolean; ass?: string; onProgress?: (p: number) => void; signal?: AbortSignal;
 }) {
   const P = PRESETS[o.preset];
   const dur = o.endMs - o.startMs;
@@ -48,7 +48,7 @@ export async function renderClip(o: {
     parts.push(
       `[0:v]split=2[a][b]`,
       `[a]scale=${P.w}:${P.h}:force_original_aspect_ratio=increase,crop=${P.w}:${P.h},boxblur=luma_radius=40:luma_power=2,eq=brightness=-0.05[bg]`,
-      `[b]scale=${P.w}:${P.h}:force_original_aspect_ratio=decrease[fg]`,
+      `[b]scale=${P.w}:${P.h}:force_original_aspect_ratio=decrease${o.blurPicture ? ",boxblur=luma_radius=30:luma_power=3:chroma_radius=15" : ""}[fg]`,
       `[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p${subs}[v]`,
     );
     if (o.hasAudio) parts.push(`[0:a]${normalization},aresample=48000[aout]`);

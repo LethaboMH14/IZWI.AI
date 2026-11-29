@@ -17,7 +17,10 @@ export const GREETINGS: readonly GreetingLanguage[] = [
 ];
 
 export function greetingFor(languages: string[], day = new Date().toISOString().slice(0, 10)): GreetingLanguage {
-  const available = GREETINGS.filter((item) => languages.includes(item.id));
+  const chosen = GREETINGS.filter((item) => languages.includes(item.id));
+  // English is the default every account starts with, so once a creator adds another language, greet in that one.
+  const local = chosen.filter((item) => item.id !== "en");
+  const available = local.length ? local : chosen;
   const options = available.length ? available : [GREETINGS.find((item) => item.id === "en")!];
   const seed = [...day].reduce((n, char) => n + char.charCodeAt(0), 0);
   return options[seed % options.length];

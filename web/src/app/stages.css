@@ -68,3 +68,13 @@
 }
 @media (prefers-reduced-motion: reduce) { .st * { transition: none !important; } }
 .st .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Wide screens: two balanced columns of cards instead of one 62rem column beside an empty band. The design stage and
+   single-card pages keep the full width. */
+@media (min-width: 1280px) {
+  .st { display: block; max-width: 110rem; columns: 2; column-gap: 24px; }
+  .st > * { break-inside: avoid; margin: 0 0 24px; }
+  .st > :only-child, .st > :has(.st-design-layout) { column-span: all; }
+}
+/* Primary actions are amber with charcoal text (DESIGN-SYSTEM.md), as in the Flat Studio. */
+.st .btn:not(.btn-quiet):not(.btn-gold):not(.st-danger) { background: var(--z-amber); color: var(--z-ink); }
+.st .btn:not(.btn-quiet):not(.btn-gold):not(.st-danger):hover { background: var(--z-amber-glow); }

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { newId, now, one, run, tx } from "./db";
 import { enqueue } from "./jobs";
 import { HttpError } from "./http";
-import { chatJSON, providerFor } from "./providers";
+import { chatJSON, providerChain, providerFor, withFallback } from "./providers";
 import { LANGUAGES, langName } from "../lib/languages";
 import type { Ctx } from "./guard";
 import { audit } from "./audit";
@@ -99,13 +99,14 @@ const ModelPlan = z.object({
 });
 
 export async function modelIntents(workspaceId: string, prompt: string) {
-  const p = await providerFor(workspaceId, "plan");
-  if (!p) return null;
+  const chain = await providerChain(workspaceId, "plan");
+  if (!chain.length) return null;
   const codes = LANGUAGES.map((l) => `${l.code}=${l.name}`).join(", ");
-  const r = await chatJSON(p,
+  const { value: r, provider: p, failed } = await withFallback(chain, (p) => chatJSON(p,
     `You turn a creator's request into steps for a media workspace. Allowed verbs: Hear (transcribe), Cut (suggest clips; optional count), Translate (captions into one language; language code), Dub (voice in a language), Storyboard, Animate, Publish (render kept clips), Record (export package for editors). Language codes: ${codes}. Return JSON only: {"steps":[{"verb":"...","language":"zu","count":3}]}`,
-    prompt.slice(0, 600), ModelPlan, { maxTokens: 400, timeoutMs: 60_000 });
-  return { intents: r.data.steps.filter((s) => !s.language || LANGUAGES.some((l) => l.code === s.language)) as Intent[], planner: `${p.label} · ${p.model}` };
+    prompt.slice(0, 600), ModelPlan, { maxTokens: 400, timeoutMs: 60_000 }));
+  const via = failed.length ? ` (after ${failed.join(", ")} did not answer)` : "";
+  return { intents: r.data.steps.filter((s) => !s.language || LANGUAGES.some((l) => l.code === s.language)) as Intent[], planner: `${p.label} · ${p.model}${via}` };
 }
 
 type State = { hasSource: boolean; hasTranscript: boolean; sourceLanguage: string | null; kept: number; translator: string | null };

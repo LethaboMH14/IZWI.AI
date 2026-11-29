@@ -19,6 +19,15 @@ describe("creator greeting languages", () => {
     expect(greetingFor(["zu"], "2026-01-01").text).toBe("Sawubona");
     expect(greetingFor(["af"], "2026-01-01").text).toBe("Hallo");
   });
+  it("greets in a chosen South African language, not the English every account starts with", () => {
+    for (let d = 1; d <= 28; d++) {
+      const day = `2026-11-${String(d).padStart(2, "0")}`;
+      expect(greetingFor(["zu", "en"], day).id).toBe("zu");
+      expect(["xh", "st"]).toContain(greetingFor(["en", "xh", "st"], day).id);
+    }
+    expect(greetingFor(["en"], "2026-11-29").text).toBe("Hello");
+    expect(greetingFor([], "2026-11-29").text).toBe("Hello");
+  });
   it("keeps the route off by default and saves only the selected user's languages", async () => {
     delete process.env.IZWI_FLAG_LANGUAGES;
     state.session = sessionFor("own_lang", "org_lang") as Session;

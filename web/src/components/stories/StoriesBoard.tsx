@@ -52,13 +52,13 @@ function attention(c: StoryCard): number {
 function Envelope({ peaks }: { peaks: number[] }) {
   if (!peaks.length) return null;
   return (
-    <span className="st-env" role="img" aria-label="Recording envelope">
+    <span className="sb-env" role="img" aria-label="Recording envelope">
       {peaks.map((p, i) => <i key={i} style={{ height: `${Math.max(8, Math.round(p * 100))}%` }} />)}
     </span>
   );
 }
 
-export function StoriesBoard({ cards, workspace, greeting, newStory }: { cards: StoryCard[]; workspace: string; greeting: string | null; newStory: React.ReactNode }) {
+export function StoriesBoard({ cards, workspace, greeting, greetingNote, newStory, extras }: { cards: StoryCard[]; workspace: string; greeting: string | null; greetingNote?: string | null; newStory: React.ReactNode; extras?: React.ReactNode }) {
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<string | null>(cards[0]?.id ?? null);
@@ -80,75 +80,76 @@ export function StoriesBoard({ cards, workspace, greeting, newStory }: { cards: 
   ];
 
   return (
-    <div className="st-layout">
-      <section className="st-main" aria-labelledby="st-title">
-        <div className="st-head">
+    <div className="sb-layout">
+      <section className="sb-main" aria-labelledby="sb-title">
+        <div className="sb-head">
           <div>
-            <h1 id="st-title">{greeting ?? "Stories"}</h1>
-            <p className="st-meta">{workspace} · {cards.length} {cards.length === 1 ? "story" : "stories"}</p>
+            <h1 id="sb-title" title={greetingNote ?? undefined}>{greeting ?? "Stories"}</h1>
+            <p className="sb-meta">{workspace} · {cards.length} {cards.length === 1 ? "story" : "stories"}</p>
             {cards.length > 0 && (
-              <p className="st-need">{needYou > 0 ? `${needYou} ${needYou === 1 ? "needs" : "need"} you. Listed first.` : "Nothing is waiting on you."}</p>
+              <p className="sb-need">{needYou > 0 ? `${needYou} ${needYou === 1 ? "needs" : "need"} you. Listed first.` : "Nothing is waiting on you."}</p>
             )}
           </div>
           <Button variant="primary" onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Plus size={16} aria-hidden="true" />New story</Button>
         </div>
-        {adding && <div className="st-new">{newStory}</div>}
+        {adding && <div className="sb-new">{newStory}</div>}
         {cards.length > 0 && (
-          <div className="st-filters" role="tablist" aria-label="Filter stories">
+          <div className="sb-filters" role="tablist" aria-label="Filter stories">
             {FILTERS.map((f) => {
               const n = cards.filter(f.test).length;
               return (
-                <button key={f.id} role="tab" aria-selected={filter === f.id} className="st-filter" onClick={() => setFilter(f.id)}>
-                  {f.label} <span className="st-count">{n}</span>
+                <button key={f.id} role="tab" aria-selected={filter === f.id} className="sb-filter" onClick={() => setFilter(f.id)}>
+                  {f.label} <span className="sb-count">{n}</span>
                 </button>
               );
             })}
           </div>
         )}
-        {cards.length > 0 && shown.length === 0 && <p className="st-none">No stories match this filter.</p>}
-        <ul className="st-grid" aria-label="Stories">
+        {cards.length > 0 && shown.length === 0 && <p className="sb-none">No stories match this filter.</p>}
+        <ul className="sb-grid" aria-label="Stories">
           {shown.map((c) => (
             <li key={c.id}>
               <ContextMenu items={items(c)}>
                 <article
-                  className={`st-card${selected === c.id ? " is-on" : ""}`}
+                  className={`sb-card${selected === c.id ? " is-on" : ""}`}
                   aria-current={selected === c.id ? "true" : undefined}
                   onClick={() => setSelected(c.id)}
                   onDoubleClick={() => router.push(`/app/p/${c.id}`)}
                 >
-                  <button className="st-cover" onClick={() => setSelected(c.id)} aria-label={`Select ${c.title}`}>
+                  <button className="sb-cover" onClick={() => setSelected(c.id)} aria-label={`Select ${c.title}`}>
                     {c.posterId
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={media(c.posterId)} alt="" loading="lazy" />
-                      : <span className="st-cover-empty" aria-hidden="true">{c.kind.slice(0, 1)}</span>}
-                    {c.durationMs ? <time className="st-dur">{formatDuration(c.durationMs)}</time> : null}
+                      : <span className="sb-cover-empty" aria-hidden="true">{c.kind.slice(0, 1)}</span>}
+                    {c.durationMs ? <time className="sb-dur">{formatDuration(c.durationMs)}</time> : null}
                   </button>
                   <Envelope peaks={c.peaks} />
-                  <div className="st-body">
+                  <div className="sb-body">
                     <h2><a href={`/app/p/${c.id}`} onClick={(e) => { e.preventDefault(); router.push(`/app/p/${c.id}`); }}>{c.title}</a></h2>
-                    <p className="st-meta">{c.kind} · edited {ago(c.updatedAt)}</p>
-                    <div className="st-pills">{pills(c).map((p) => <StatusPill key={p.label} status={p.status} label={p.label} />)}</div>
+                    <p className="sb-meta">{c.kind} · edited {ago(c.updatedAt)}</p>
+                    <div className="sb-pills">{pills(c).map((p) => <StatusPill key={p.label} status={p.status} label={p.label} />)}</div>
                   </div>
-                  <div className="st-more" onClick={(e) => e.stopPropagation()}>
-                    <DropdownMenu items={items(c)} trigger={<button className="st-more-btn" aria-label={`Actions for ${c.title}`}><DotsThree size={18} weight="bold" /></button>} />
+                  <div className="sb-more" onClick={(e) => e.stopPropagation()}>
+                    <DropdownMenu items={items(c)} trigger={<button className="sb-more-btn" aria-label={`Actions for ${c.title}`}><DotsThree size={18} weight="bold" /></button>} />
                   </div>
                 </article>
               </ContextMenu>
             </li>
           ))}
         </ul>
+        {extras && <div className="sb-home-extras">{extras}</div>}
       </section>
 
       {sel && (
-        <aside className="st-detail" aria-label={`Selected story: ${sel.title}`}>
-          <div className="st-detail-cover">
+        <aside className="sb-detail" aria-label={`Selected story: ${sel.title}`}>
+          <div className="sb-detail-cover">
             {sel.posterId
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={media(sel.posterId)} alt="" />
-              : <span className="st-cover-empty" aria-hidden="true">{sel.kind.slice(0, 1)}</span>}
+              : <span className="sb-cover-empty" aria-hidden="true">{sel.kind.slice(0, 1)}</span>}
           </div>
           <h2>{sel.title}</h2>
-          <dl className="st-facts">
+          <dl className="sb-facts">
             <dt>Type</dt><dd>{sel.kind}</dd>
             <dt>Recording</dt><dd>{sel.filename ?? "None yet"}</dd>
             <dt>Length</dt><dd className="mono-t">{sel.durationMs ? formatDuration(sel.durationMs) : "–"}</dd>
@@ -158,7 +159,7 @@ export function StoriesBoard({ cards, workspace, greeting, newStory }: { cards: 
             <dt>Outputs</dt><dd>{sel.counts.outputs ? `${sel.counts.ready} ready of ${sel.counts.outputs}` : "None yet"}</dd>
             <dt>Edited</dt><dd>{ago(sel.updatedAt)}</dd>
           </dl>
-          <div className="st-actions">
+          <div className="sb-actions">
             <Button variant="primary" onClick={() => router.push(`/app/p/${sel.id}`)}><FilmSlate size={16} aria-hidden="true" />Open in Flat Studio</Button>
             <Button variant="secondary" onClick={() => router.push(`/app/p/${sel.id}/spatial`)}><Globe size={16} aria-hidden="true" />Open in Spatial Canvas</Button>
           </div>

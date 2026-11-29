@@ -10,8 +10,8 @@ import { extractSpeechWav, makeProxy, peaks, poster, probe, ToolError, whisper, 
 import { applyGlossary, buildLines, lineFlag, lineText, sliceLines, toASS, toSRT, toVTT, type CapLine, type GlossaryEntry, type Seg, type Word } from "./captions";
 import { clipDefaults, suggestClips } from "./clips";
 import { toEDL, toOTIO } from "./interop";
-import { gateFor, gateReason } from "./rights";
-import { providerFor, translateLines, type ProviderRow } from "./providers";
+import { blurNote, gateFor, gateReason } from "./rights";
+import { providerChain, translateLines, withFallback, type ProviderRow } from "./providers";
 import { isPreset, PRESETS, renderClip } from "./render";
 import { PROVENANCE_LABEL, verifyProvenance, writeProvenance } from "./provenance";
 import { canonical, ledgerKeys } from "./ledger";
@@ -263,15 +263,15 @@ async function translateJob(c: JobCtx) {
   const proj = await project(c.job.workspace_id, c.job.project_id!);
   const code = String(c.input.language ?? "");
   const target = LANGUAGES.find((l) => l.code === code) ?? fail("Choose a language IZWI knows.");
-  const p: ProviderRow =
-    (c.input.providerId ? await one<ProviderRow>(`SELECT * FROM provider WHERE id = ? AND workspace_id = ? AND last_test_ok = 1`, String(c.input.providerId), proj.workspace_id) : undefined) ??
-    await providerFor(proj.workspace_id, "translate") ??
-    fail("No working translation provider is connected. Add one in Run on, then try again.");
+  // A provider the creator picked is used alone. Otherwise the routed provider, then the fallbacks (Meta first).
+  const picked = c.input.providerId ? await one<ProviderRow>(`SELECT * FROM provider WHERE id = ? AND workspace_id = ? AND last_test_ok = 1`, String(c.input.providerId), proj.workspace_id) : undefined;
+  const chain: ProviderRow[] = picked ? [picked] : await providerChain(proj.workspace_id, "translate");
+  if (!chain.length) fail("No working translation provider is connected. Add one in Run on, then try again.");
   const { track, rows } = await sourceLines(proj.id);
   if (track.language === code) fail(`The transcript is already in ${target.name}.`);
   const keep = parse<GlossaryEntry[]>((await prefs(proj.workspace_id))?.glossary, []).map((g) => g.term);
   c.beat(0.1, `Translating into ${target.name}`);
-  const { result, flags, usage } = await translateLines(p, rows.map((r) => ({ i: r.idx, t: r.text.replace(/\n/g, " ") })), { code, name: target.name }, keep);
+  const { value: { result, flags, usage }, provider: p } = await withFallback(chain, (p) => translateLines(p, rows.map((r) => ({ i: r.idx, t: r.text.replace(/\n/g, " ") })), { code, name: target.name }, keep));
   c.beat(0.9, "Saving the draft");
   const trackId = newId("trk");
   await tx(async () => {
@@ -344,7 +344,7 @@ async function renderJob(c: JobCtx) {
   try {
     await renderClip({
       src: await localCopy(src.storage_key), out: absPath(tempKey), workDir: renderDir, startMs: clip.start_ms, endMs: clip.end_ms,
-      preset: out.preset, hasVideo: p.hasVideo, hasAudio: p.hasAudio, ass, onProgress: (x) => c.beat(x * 0.95, `Rendering ${preset.label}`), signal: c.signal,
+      preset: out.preset, hasVideo: p.hasVideo, hasAudio: p.hasAudio, blurPicture: (gate.blur?.length ?? 0) > 0, ass, onProgress: (x) => c.beat(x * 0.95, `Rendering ${preset.label}`), signal: c.signal,
     });
   } catch (e) {
     rmSync(absPath(tempKey), { force: true });
@@ -389,13 +389,14 @@ async function renderJob(c: JobCtx) {
       if (canonical(currentConsents) !== canonical(snapshot.consentRefs)) return "Consent changed during rendering. The signed render was discarded; render again after checking consent.";
       const finalGate = await gateFor(proj.id, clip.start_ms, clip.end_ms);
       if (!finalGate.ok) return gateReason(finalGate);
+      if ((finalGate.blur?.length ?? 0) !== (gate.blur?.length ?? 0)) return "Consent changed during rendering. Render again so the picture is blurred correctly.";
       renameSync(absPath(tempKey), absPath(key));
       renameSync(absPath(tempSidecarKey), absPath(sidecarKey));
       if (tempSrtKey && srtKey) renameSync(absPath(tempSrtKey), absPath(srtKey));
       assetId = newId("ast");
       await run(`INSERT INTO asset (id, workspace_id, project_id, kind, storage_key, filename, mime, bytes, sha256, duration_ms, width, height, meta, created_at) VALUES (?, ?, ?, 'render', ?, ?, 'video/mp4', ?, ?, ?, ?, ?, ?, ?)`, assetId, proj.workspace_id, proj.id, key, filename, mediaBytes, mediaHash, clip.end_ms - clip.start_ms, preset.w, preset.h, JSON.stringify({ outputId: out.id, clipId: clip.id, provenance: PROVENANCE_LABEL, sidecar: path.basename(absPath(sidecarKey)) }), now());
       if (srtKey && tempSrtKey) await run(`INSERT INTO asset (id, workspace_id, project_id, kind, storage_key, filename, mime, bytes, sha256, meta, created_at) VALUES (?, ?, ?, 'caption', ?, ?, 'application/x-subrip', ?, ?, ?, ?)`, newId("ast"), proj.workspace_id, proj.id, srtKey, `${slug}-${out.language}.srt`, srtBytes, srtHash, JSON.stringify({ outputId: out.id }), now());
-      await run(`UPDATE output SET status = 'ready', asset_id = ?, note = NULL, updated_at = ? WHERE id = ?`, assetId, now(), out.id);
+      await run(`UPDATE output SET status = 'ready', asset_id = ?, note = ?, updated_at = ? WHERE id = ?`, assetId, p.hasVideo ? blurNote(gate) : null, now(), out.id);
       await run(`UPDATE job SET status = 'succeeded', output = ?, progress = 1, stage = 'done', lease_until = NULL, finished_at = ? WHERE id = ?`, JSON.stringify({ outputId: out.id, preset: out.preset, bytes: mediaBytes, provenance: PROVENANCE_LABEL }), now(), c.job.id);
       return "ready";
     });

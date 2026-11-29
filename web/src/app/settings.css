@@ -1,5 +1,5 @@
 /* Run on, Extensions and Team. Light ivory surfaces, amber accents. Built for 375 px first. */
-.st-page { max-width: 62rem; padding-bottom: 4rem; }
+.st-page { max-width: 90rem; padding-bottom: 4rem; }
 .st-page > header { margin: 20px 0 24px; }
 .st-page h1 { font-size: var(--z-type-display); }
 .st-page h1 em { font-family: var(--display); font-style: italic; color: var(--amber-deep); }
@@ -33,6 +33,14 @@
 .preview-panel { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--ivory); }
 .preview-panel span { color: var(--muted); font-size: var(--z-type-sm); }
 .preferences-controls .st-actions { margin-top: 0.2rem; }
+/* Native controls inside settings panels: the shared field styles size text inputs; selects and ticks need their own. */
+.st-sec .field select { height: 44px; width: 100%; font: inherit; font-size: var(--z-type-sm); color: var(--ink); background: var(--paper); border: 1.5px solid var(--line); border-radius: var(--z-r-control); padding: 0 12px; }
+.st-sec .field select:focus-visible { outline: 2px solid var(--z-amber-strong); outline-offset: 2px; }
+.st-sec input[type="checkbox"], .st-sec input[type="radio"] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--z-amber-strong); }
+.st-sec .field > span:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+/* Primary actions are amber with charcoal text (DESIGN-SYSTEM.md); quiet and danger buttons keep their own colours. */
+.st-sec .btn:not(.btn-quiet):not(.st-danger) { background: var(--z-amber); color: var(--z-ink); }
+.st-sec .btn:not(.btn-quiet):not(.st-danger):hover { background: var(--z-amber-glow); }
 
 .st-note { padding: 12px 1rem; border-radius: var(--r-m); background: var(--tint-2); line-height: 1.45; }
 .st-note.bad { background: var(--clay-tint); color: var(--clay-text); font-weight: 600; }

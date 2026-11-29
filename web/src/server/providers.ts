@@ -141,6 +141,31 @@ export async function providerFor(workspaceId: string, role: Role): Promise<Prov
   );
 }
 
+// Fallback order for a role: the routed provider first, then every other tested provider that has the role, with Meta
+// first among the fallbacks (team decision: Meta is the full fallback for Gemini and others). A fallback is never less
+// private than the first choice, so a recording meant for a private model is not sent to one that may log it.
+const PRIVACY_RANK: Record<Privacy, number> = { private: 0, standard: 1, may_log: 2 };
+export async function providerChain(workspaceId: string, role: Role): Promise<ProviderRow[]> {
+  const first = await providerFor(workspaceId, role);
+  const ready = (await all<ProviderRow>(`SELECT * FROM provider WHERE workspace_id = ? AND last_test_ok = 1 ORDER BY created_at`, workspaceId))
+    .filter((p) => parse<string[]>(p.roles, []).includes(role) && p.id !== first?.id);
+  const ceiling = first ? PRIVACY_RANK[privacyOf(first)] : 2;
+  const rest = ready.filter((p) => PRIVACY_RANK[privacyOf(p)] <= ceiling)
+    .sort((a, b) => Number(b.kind === "meta") - Number(a.kind === "meta"));
+  return first ? [first, ...rest] : rest;
+}
+
+// Try each provider in order. Returns the first answer, which provider gave it, and the ones that failed before it.
+export async function withFallback<T>(chain: ProviderRow[], fn: (p: ProviderRow) => Promise<T>): Promise<{ value: T; provider: ProviderRow; failed: string[] }> {
+  const failed: string[] = [];
+  let last: unknown = new ProviderError("No working provider is connected for this task.");
+  for (const p of chain) {
+    try { return { value: await fn(p), provider: p, failed }; }
+    catch (error) { last = error; failed.push(p.label); }
+  }
+  throw last;
+}
+
 // Early feedback when a provider is saved. The real check is in guardedFetch, at connect time, after DNS.
 // Cloud metadata addresses are always refused; private ranges are refused when IZWI_HOSTED=1
 // (a local install needs localhost for Ollama).

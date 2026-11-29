@@ -41,11 +41,19 @@ export default async function Home() {
     counts: p.counts,
   }));
   return (
-    <div className="st-page">
-      <StoriesBoard cards={cards} workspace={ws?.name ?? "Workspace"} greeting={greeting ? `${greeting.text}, ${ctx.userName}` : null} newStory={<NewStory empty={cards.length === 0} />} />
-      {starterTemplatesEnabled() && <StarterTemplateLibrary instance="home" compact />}
-      {creatorNiche && <HomeInspiration initialNiche={creatorNiche} />}
-      {seasonalIdea && <SeasonalSuggestion idea={seasonalIdea} />}
+    <div className="sb-page">
+      <StoriesBoard
+        cards={cards}
+        workspace={ws?.name ?? "Workspace"}
+        greeting={greeting ? `${greeting.text}, ${ctx.userName}` : null}
+        greetingNote={greeting && greeting.id !== "en" ? `${greeting.name} greeting. ${greeting.review}.` : null}
+        newStory={<NewStory empty={cards.length === 0} />}
+        extras={creatorNiche || seasonalIdea || starterTemplatesEnabled() ? <>
+          {creatorNiche && <HomeInspiration initialNiche={creatorNiche} />}
+          {seasonalIdea && <SeasonalSuggestion idea={seasonalIdea} />}
+          {starterTemplatesEnabled() && <StarterTemplateLibrary instance="home" compact />}
+        </> : null}
+      />
     </div>
   );
 }

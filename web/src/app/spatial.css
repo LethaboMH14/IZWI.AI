@@ -18,3 +18,7 @@
 .sp-project-translate{top:auto;bottom:12px}.sp-col-label{left:0;top:0}
 .sp-col-labels .sp-col-label{pointer-events:auto;background:none;border:0;cursor:pointer;padding:4px 0}
 @media(max-width:767px){.sp-phone-row{display:flex;align-items:center;gap:6px}.sp-phone-row:not(:last-child)::after{top:68px}.sp-phone-card{flex:1;min-width:0}.sp-phone-card .sp-node-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}.sp-phone-card .sp-node-title,.sp-phone-card .sp-node-meta{display:block;max-width:100%}.sp-phone-card .sp-pill{margin-top:4px}.sp-phone-menu{background:transparent;border:0;color:#c2b7a3}.sp-phone{overflow-x:hidden}}
+
+/* React Flow's attribution sits on the dark canvas: give it a dark ground so its link reads at AA. */
+.react-flow__attribution { background: rgba(20, 16, 12, 0.85) !important; }
+.react-flow__attribution a { color: var(--z-shell-text) !important; }

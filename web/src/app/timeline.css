@@ -56,7 +56,7 @@
 .tl-clip.is-kept { border-style:solid; border-color:var(--z-amber); background:color-mix(in srgb,var(--z-amber) 18%,transparent); }
 .tl-clip.is-selected { z-index:3; background:color-mix(in srgb,var(--z-amber-tint) 82%,transparent); box-shadow:0 0 0 2px var(--z-amber-tint); }
 .tl-clip.is-held { color:var(--z-clay); border-color:var(--z-clay); background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--z-clay) 24%,transparent) 0 5px,color-mix(in srgb,var(--z-clay) 10%,transparent) 5px 10px); }
-.tl-clip-name { color: var(--z-shell-text); min-width:0; overflow:hidden; font-size:var(--z-type-xs); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.tl-clip-name { color: var(--z-shell-text); background: rgba(20, 16, 12, 0.78); border-radius: var(--z-r-nested); padding: 0 4px; min-width:0; overflow:hidden; font-size:var(--z-type-xs); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
 .tl-held-label { flex:none; padding: 2px 4px; color:var(--z-clay); border-radius: var(--z-r-nested); background:var(--z-clay-tint); font-size:var(--z-type-xs); font-weight:700; }
 .tl-more { display:none; flex:none; align-items:center; justify-content:center; width:24px; height:24px; margin-left:auto; padding:0; color:var(--z-ink); border:0; border-radius: var(--z-r-nested); background:var(--z-amber-tint); cursor:pointer; }
 .tl-clip.is-selected .tl-more { display:inline-flex; }
