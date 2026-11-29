@@ -11,6 +11,8 @@ import { DECLARATION, consentStatement, gateFor, gateReason } from "./rights";
 import { removeProjectFiles } from "./storage";
 import { queueRescan } from "./injection";
 import { isPreset } from "./render";
+import { dubRefusal, hasGeminiKey } from "./dub";
+import { dubEnabled } from "./flags";
 import { providerFor } from "./providers";
 import { LANGUAGES, langName } from "../lib/languages";
 import { applyGlossary, lineText, type GlossaryEntry, type Word } from "./captions";
@@ -282,7 +284,7 @@ export async function resolveComment(ctx: Ctx, id: string, resolved: boolean) {
   if (!n) fail(404, "Not found.");
 }
 
-export const OutputIn = z.object({ clipId: z.string(), preset: z.string(), language: z.string().max(5).nullable(), burn: z.boolean().default(true) });
+export const OutputIn = z.object({ clipId: z.string(), preset: z.string(), language: z.string().max(5).nullable(), burn: z.boolean().default(true), dub: z.boolean().optional() });
 
 export async function createOutput(ctx: Ctx, projectId: string, o: z.infer<typeof OutputIn>, idem: string | null) {
   const p = await projectOf(ctx, projectId);
@@ -303,11 +305,16 @@ export async function createOutput(ctx: Ctx, projectId: string, o: z.infer<typeo
   const clip = await one<{ id: string; start_ms: number; end_ms: number; version: number }>(`SELECT id, start_ms, end_ms, version FROM clip WHERE id = ? AND project_id = ?`, o.clipId, p.id) ?? fail(404, "Clip not found.");
   const outId = newId("out");
   const gate = await gateFor(p.id, clip.start_ms, clip.end_ms);
+  if (o.dub) {
+    const track = o.language ? await one<{ status: string }>(`SELECT status FROM caption_track WHERE project_id = ? AND language = ? ORDER BY kind = 'source' DESC LIMIT 1`, p.id, o.language) : undefined;
+    const refusal = dubRefusal({ flag: dubEnabled(), language: o.language, track: track ?? undefined, gateOk: gate.ok, hasKey: await hasGeminiKey(ctx.workspaceId) });
+    if (refusal) fail(dubEnabled() ? 409 : 404, refusal);
+  }
   await run(
     `INSERT INTO output (id, workspace_id, project_id, clip_id, preset, language, burn, status, note, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     outId, ctx.workspaceId, p.id, clip.id, o.preset, o.language, o.burn ? 1 : 0, gate.ok ? "queued" : "blocked", gate.ok ? null : gateReason(gate), ctx.userId, now(), now(),
   );
-  const job = await enqueue({ workspaceId: ctx.workspaceId, projectId: p.id, type: "render", input: { outputId: outId, clip: { startMs: clip.start_ms, endMs: clip.end_ms, version: clip.version } }, idempotencyKey: jobKey ?? `render:${outId}`, createdBy: ctx.userId });
+  const job = await enqueue({ workspaceId: ctx.workspaceId, projectId: p.id, type: "render", input: { outputId: outId, clip: { startMs: clip.start_ms, endMs: clip.end_ms, version: clip.version }, ...(o.dub ? { dub: true } : {}) }, idempotencyKey: jobKey ?? `render:${outId}`, createdBy: ctx.userId });
   await run(`UPDATE output SET job_id = ? WHERE id = ?`, job.id, outId);
   if (!gate.ok) await run(`UPDATE job SET status = 'blocked', error = ? WHERE id = ? AND status = 'queued'`, gateReason(gate), job.id);
   await touch(p.id);

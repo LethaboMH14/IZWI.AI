@@ -44,7 +44,7 @@ function useLastProject(current: string | null) {
   return current ?? stored;
 }
 
-type Appearance = { theme: "approved" | "warm" | "high-contrast"; accent: "amber" | "terracotta" | "forest" | "ocean"; fontPair: "project" | "clean"; textSize: "standard" | "large" | "larger"; reducedMotion: boolean };
+type Appearance = { theme: "approved" | "warm" | "high-contrast" | "kasi-neon" | "ndebele" | "golden-hour"; accent: "amber" | "terracotta" | "forest" | "ocean"; fontPair: "project" | "clean"; textSize: "standard" | "large" | "larger"; reducedMotion: boolean };
 
 export function AppShell({ children, workspace, user, settingsVisible, appearance }: { children: React.ReactNode; workspace: string; user: { name: string; email: string }; settingsVisible: boolean; appearance: Appearance }) {
   const path = usePathname();

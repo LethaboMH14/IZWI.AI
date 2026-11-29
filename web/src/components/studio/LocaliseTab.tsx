@@ -64,6 +64,17 @@ export function LocaliseTab({ state, refresh }: TabProps) {
   const [share, setShare] = useState<{ url: string; message: string } | null>(null);
   const [leftMsg, setLeftMsg] = useState<string | null>(null);
   const [started, setStarted] = useState<string | null>(null);
+  // Dubbing (behind IZWI_FLAG_DUB): only offered when the server says it is on, and only for an approved track.
+  const [dub, setDub] = useState<{ enabled: boolean; ready?: boolean; note?: string } | null>(null);
+  const [dubMsg, setDubMsg] = useState<string | null>(null);
+  useEffect(() => { let live = true; api<{ enabled: boolean; ready?: boolean; note?: string }>("/api/dub").then((r) => { if (live) setDub(r); }).catch(() => {}); return () => { live = false; }; }, []);
+  const kept = state.clips.find((c) => c.status === "kept");
+  const dubScene = async (language: string) => {
+    if (!kept) return;
+    setDubMsg(null);
+    const r = await act<{ id: string }>(`dub-${language}`, "POST", `/api/projects/${state.project.id}/outputs`, { clipId: kept.id, preset: "vertical", language, burn: true, dub: true });
+    if (r?.id) setDubMsg(`Dubbing "${kept.title}" in ${langName(language)}. It appears in Publish when ready. ${dub?.note ?? ""}`);
+  };
 
   const have = new Set(state.tracks.map((t) => t.language));
   const regions = useMemo(() => {
@@ -135,11 +146,14 @@ export function LocaliseTab({ state, refresh }: TabProps) {
                 <div className="st-row">
                   <button type="button" className={`btn btn-sm${sel?.id === t.id ? "" : " btn-quiet"}`} aria-pressed={sel?.id === t.id} onClick={() => setSelected(t.id)}>{sel?.id === t.id ? "Reviewing" : "Review"}</button>
                   <button type="button" className="btn btn-sm btn-gold" disabled={busy === "link"} onClick={() => askReviewer(t.id)}>Ask a reviewer</button>
+                  {dub?.enabled && t.status === "approved" && kept && <button type="button" className="btn btn-sm" disabled={busy === `dub-${t.language}` || !dub.ready} title={dub.ready ? `Synthetic voice over "${kept.title}"` : "Add and test a Gemini connection in Settings first"} onClick={() => void dubScene(t.language)}>{busy === `dub-${t.language}` ? "Queuing…" : "Dub this scene"}</button>}
                 </div>
               </li>
             );
           })}
         </ul>
+        {dubMsg && <p role="status" className="fine">{dubMsg}</p>}
+        {dub?.enabled && <p className="fine">Dubbing uses a synthetic voice (Gemini TTS) over approved lines only. It is never the speaker&apos;s own voice, and every dubbed export says so.</p>}
         {share && <ShareLink url={share.url} message={share.message} onDone={() => setShare(null)} note="This review link works for 7 days. It is shown once and can't be shown again." />}
       </section>
 

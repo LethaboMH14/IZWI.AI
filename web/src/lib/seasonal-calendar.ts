@@ -1,4 +1,4 @@
-export type SeasonalIdea = { id: string; name: string; window: string; theme: "approved" | "warm" | "high-contrast"; accent: "amber" | "terracotta" | "forest" | "ocean"; ideas: readonly string[] };
+export type SeasonalIdea = { id: string; name: string; window: string; theme: "approved" | "warm" | "high-contrast" | "kasi-neon" | "ndebele" | "golden-hour"; accent: "amber" | "terracotta" | "forest" | "ocean"; ideas: readonly string[] };
 export const SEASONAL_CALENDAR: readonly SeasonalIdea[] = [
   { id: "summer", name: "South African summer", window: "December to February", theme: "warm", accent: "amber", ideas: ["Plan a short outdoor story with shade and clear audio.", "Prepare a low-data version for mobile sharing."] },
   { id: "winter", name: "South African winter", window: "June to August", theme: "warm", accent: "terracotta", ideas: ["Tell a local winter routine or recipe story.", "Check indoor light and room echo before recording."] },

@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 
-type Preferences = { theme: "approved" | "warm" | "high-contrast"; accent: "amber" | "terracotta" | "forest" | "ocean"; fontPair: "project" | "clean"; textSize: "standard" | "large" | "larger"; reducedMotion: boolean };
+type Preferences = { theme: "approved" | "warm" | "high-contrast" | "kasi-neon" | "ndebele" | "golden-hour"; accent: "amber" | "terracotta" | "forest" | "ocean"; fontPair: "project" | "clean"; textSize: "standard" | "large" | "larger"; reducedMotion: boolean };
 const DEFAULT: Preferences = { theme: "approved", accent: "amber", fontPair: "project", textSize: "standard", reducedMotion: false };
-const themes = [{ id: "approved", name: "Approved look" }, { id: "warm", name: "Warm paper" }, { id: "high-contrast", name: "High contrast" }] as const;
+const themes = [{ id: "approved", name: "Approved look" }, { id: "warm", name: "Warm paper" }, { id: "high-contrast", name: "High contrast" }, { id: "kasi-neon", name: "Kasi Neon (creator theme)" }, { id: "ndebele", name: "Ndebele band (creator theme)" }, { id: "golden-hour", name: "Golden Hour (creator theme)" }] as const;
 const accents = [{ id: "amber", name: "Amber" }, { id: "terracotta", name: "Terracotta" }, { id: "forest", name: "Forest" }, { id: "ocean", name: "Ocean" }] as const;
 
 function previewAppearance(value: Preferences) {

@@ -44,7 +44,7 @@ With hours to the deadline, each item was put in one of three groups: **built an
 ## Not done
 
 - Platform OAuth (YouTube, TikTok, Instagram, Facebook, WhatsApp), analytics data and suggestions: need the team's developer apps.
-- Face-level blur, image and video content classification, dubbing/TTS voices, multi-file and image/music uploads, assistant crop/transitions/effects, step-by-step Localise flow, live agent view on the Spatial Canvas.
+- Face-level blur, image and video content classification, TTS voices beyond the flagged dub, multi-file and image/music uploads, assistant crop/transitions/effects, step-by-step Localise flow, live agent view on the Spatial Canvas.
 - Voice-only blur not rendered end to end in the browser.
 - The demo follows a script drafted here, not the "Sonke" brief (not found on this laptop). Team to review the wording before submitting.
 
@@ -59,3 +59,38 @@ With hours to the deadline, each item was put in one of three groups: **built an
 **Labels in the video:** the end card says the screens are a local build, the isiZulu captions are an unreviewed draft, the voice is synthetic, and posting, analytics and payouts are not shown because they are not built. The blur frames in the Protect scene come from IZWI's renderer (whole-frame blur) run on Take 1.
 
 **Not checked:** the voice-over was checked by transcript, not by a listener; "Sawubona" pronunciation and the accent need a team listen. The "Sonke" guidelines were not applied.
+
+## Design pass, creator themes and dubbing (29 Nov, later)
+
+| Item | Status | Evidence |
+|---|---|---|
+| UI critique | **Done** (opinion, not user research) | `docs/design/UI-CRITIQUE-2026-11-29.md` |
+| Three optional creator themes: Kasi Neon, Ndebele band, Golden Hour | **Works**, opt-in. Approved look stays the default; panels stay light; no purple | Theme select in Settings → Preferences. Zod enum and DB constraint widened in migration 17. `web/tests/contrast.test.ts` checks every theme's text pairs at AA and rejects purple; `web/tests/preferences.test.ts` saves each theme. Pixel audit: `docs/qa/2026-11-29/themes-contrast-*.json` |
+| Animated Spatial Canvas skyline (twinkling windows, light trails, haze, rolling grid) | **Works**. Off under reduced motion, save-data and the static-scene switch | `web/src/components/scene3d/Backdrop.tsx`, `web/src/app/scene3d.css`; seen moving in the live recording |
+| Story cards rise in once (one motion language) | **Works**. Off under reduced motion | `web/src/app/stories.css` |
+| Dubbing with a synthetic voice, behind `IZWI_FLAG_DUB` | **Built and unit-tested; not run end to end.** Gemini TTS's free tier allows 10 requests a day per model, and those were used up this morning by the narrator; quota resets about 10:00 SAST | `web/src/server/dub.ts`, `web/tests/dub.test.ts` |
+
+**How the dub works:**
+- "Dub this scene" appears in Localise only for an approved track. The render job then:
+  - refuses a draft track, a held scene, a missing Gemini connection, or a scene longer than 24 lines;
+  - unseals the workspace's own tested Gemini key on the server;
+  - voices each caption line with `gemini-2.5-flash-preview-tts` (voice Charon), honouring Gemini's `retryDelay` on 429;
+  - fits each line to its slot with `atempo` (0.8–1.6) and places it with `adelay`;
+  - ducks the original audio to 15%, mixes the dub in and burns the captions.
+- The output note and provenance say: "Dubbed with a synthetic voice (Gemini TTS). Not the speaker's own voice."
+- No translation was approved by Claude. The isiZulu drafts on the demo stories are still drafts.
+
+**Assistant budget on 4341:** the 4341 launcher had no `IZWI_USD_ZAR` or assistant budget variables, so the agent said "The workspace assistant budget is unavailable". With the same values as the QA launcher it works (Meta proposed a trim; it was applied).
+
+**Live run-through (Playwright, 1920×1080, visible cursor):** recorded on 4341 against the scratch database.
+- Three takes were uploaded as stories and transcribed by whisper.
+- Teach spelling fixed "It's a touch at" → "Sharp chat".
+- A scene was made with In/Out marks.
+- Meta's agent proposed a trim, which was applied. Its claim that the end was "mostly silence" was wrong: the trim cut "Dumelang, we are live". Worth knowing: the agent can be confidently wrong, and the human approval step matters.
+- An isiZulu draft was made (2 lines, not approved).
+- Protect shows the stream story held for the co-host's voice-only consent. The team's declaration was recorded on Take 1.
+- The Spatial Canvas, and the theme switch.
+
+**Not done:**
+- **Render and YouTube upload:** not done. Every take shows the co-host, whose consent is only requested, so nothing with them in it was rendered for posting or uploaded.
+- **Take 3:** whisper auto-detected Malay for it (spoken language left on "auto"). Choosing the language at upload avoids this.

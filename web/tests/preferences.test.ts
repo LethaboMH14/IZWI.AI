@@ -35,6 +35,10 @@ describe("per-user Preferences settings", () => {
     expect((await get()).data).toEqual({ theme: "warm", accent: "forest", fontPair: "clean", textSize: "large", reducedMotion: true });
     state.session = sessionFor("mem_preferences", "org_preferences") as Session;
     expect((await get()).data).toEqual({ theme: "approved", accent: "amber", fontPair: "project", textSize: "standard", reducedMotion: false });
+    for (const theme of ["kasi-neon", "ndebele", "golden-hour"]) {
+      expect((await patch({ theme, accent: "amber", fontPair: "project", textSize: "standard", reducedMotion: false })).status).toBe(200);
+      expect(((await get()).data as unknown as { theme: string }).theme).toBe(theme);
+    }
     expect((await patch({ theme: "purple", accent: "amber", fontPair: "project", textSize: "standard", reducedMotion: false })).status).toBe(400);
   });
 });

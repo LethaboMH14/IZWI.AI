@@ -8,7 +8,7 @@ import { readUserPreferences } from "@/server/preferences";
 export const runtime = "nodejs";
 
 const Input = z.object({
-  theme: z.enum(["approved", "warm", "high-contrast"]),
+  theme: z.enum(["approved", "warm", "high-contrast", "kasi-neon", "ndebele", "golden-hour"]),
   accent: z.enum(["amber", "terracotta", "forest", "ocean"]),
   fontPair: z.enum(["project", "clean"]),
   textSize: z.enum(["standard", "large", "larger"]),

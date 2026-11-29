@@ -47,3 +47,8 @@ export function designStageEnabled(): boolean {
 export function seasonalLooksEnabled(): boolean {
   return process.env.IZWI_FLAG_SEASONAL_LOOKS === "1";
 }
+
+// Synthetic-voice dubbing of approved caption lines (Gemini TTS). Off unless exactly "1".
+export function dubEnabled(): boolean {
+  return process.env.IZWI_FLAG_DUB === "1";
+}

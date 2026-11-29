@@ -67,7 +67,7 @@ After the fixes: 0 failing text elements across the 24 routes at both widths (th
 |---|---|
 | New tests | `web/tests/voice.test.ts` (key confinement, 60 s limit, upload deleted on success and failure, disk folder cleaned), `web/tests/env.test.ts` (master key, URLs, limits), `web/tests/assistant-store.test.ts` (30-day retention, cascade on project delete), `web/tests/provider-fallback.test.ts`, voice-only case in `web/tests/rights-gate.test.ts`, `web/tests/css-scope.test.ts` |
 | Bug fixed: consent scope ignored | The rights gate read only "granted", so a **voice-only** yes cleared a render that shows the person's face. Now a voice-only yes releases the render with the whole picture blurred, and the output note says so. See the Lethabo report |
-| API matrix | `web/tests/api-routes.test.ts` still covers every route file; no route was added in this pass |
+| API matrix | `web/tests/api-routes.test.ts` covers every route file, including the new `GET /api/dub` (401 signed out; `{ enabled: false }` when the flag is off) |
 | Full suite, lint, typecheck, build | See the final QA section of `docs/REPORT-LETHABO-2026-11-29.md` |
 
 ## Not done
@@ -76,3 +76,14 @@ After the fixes: 0 failing text elements across the 24 routes at both widths (th
 - Old server on port 4340 still serves the earlier build; use 4341, or restart 4340 from `start-combined.mjs`.
 - Playwright suite that presses every control for owner, admin and member: still not built.
 - The THREE.Clock warning and the hydration mismatch from the earlier report: not reworked.
+
+## 5. Later on 29 Nov: themes, skyline, dub, live recording
+
+| Check | Result |
+|---|---|
+| `npm run ci` after the design pass and dub | Passed: 66 files, 530 tests; typecheck, lint and build clean |
+| New tests | `web/tests/dub.test.ts`: refusals for draft, held, no key, empty or long scene; timing fit; filter graph; WAV header; 429 retry honouring `retryDelay`; give-up message. Creator-theme pairs and a no-purple check in `web/tests/contrast.test.ts`; theme saves in `web/tests/preferences.test.ts` |
+| Migration 17 | Widens the `user_preferences.theme` CHECK. Applied to the scratch database when 4341 restarted. Older builds only refuse a database that is behind, so 4340 and the old worker keep running |
+| Gemini TTS quota | Both workspace Gemini keys are one Google project. Free tier: 10 TTS requests per day per model, now used up. Probe output named `GenerateRequestsPerDayPerProjectPerModel-FreeTier` with a retry in about 3.3 h |
+| Two workers on one database | The `IZWI.AI-qa` worker (old code) and this branch's worker both claim jobs. Dub jobs need this branch's worker. Ask before stopping the old one |
+| Theme pixel audit | See `docs/qa/2026-11-29/themes-contrast-1440.json` and `-375.json` |

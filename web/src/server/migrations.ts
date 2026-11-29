@@ -601,6 +601,12 @@ CREATE TABLE seasonal_proposal (
   created_at BIGINT NOT NULL
 );`,
   },
+  {
+    version: 17,
+    name: "optional creator themes (Kasi Neon, Ndebele, Golden Hour)",
+    sql: `ALTER TABLE user_preferences DROP CONSTRAINT IF EXISTS user_preferences_theme_check;
+ALTER TABLE user_preferences ADD CONSTRAINT user_preferences_theme_check CHECK (theme IN ('approved','warm','high-contrast','kasi-neon','ndebele','golden-hour'));`,
+  },
 ];
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
 

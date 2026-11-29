@@ -1,0 +1,20 @@
+{
+  "note": "Narration for the IZWI AI motion demo, 29 Nov 2026. Each line describes what the recorded local build did in the run-through. Dubbing is a synthetic Gemini TTS voice, said as such. YouTube posting was done by hand in YouTube Studio; IZWI's publishing connection is still planned. Team to review.",
+  "voice": "Gemini TTS gemini-2.5-flash-preview-tts, voice Charon. Synthetic; the end card says so.",
+  "lines": [
+    { "id": "m01", "scene": "cold-open", "text": "Sharp chat. This is Team Sonar, live. And when the stream ends, the best moments usually vanish." },
+    { "id": "m02", "scene": "title", "text": "IZWI AI turns one recording into many stories." },
+    { "id": "m03", "scene": "upload", "text": "We drop in three takes from our stream. Each one becomes a story." },
+    { "id": "m04", "scene": "transcribe", "text": "IZWI listens on this laptop and writes a timed transcript. We teach it how our names are spelled." },
+    { "id": "m05", "scene": "scenes", "text": "Find highlights suggests scenes, each with a reason. We keep the one we like." },
+    { "id": "m06", "scene": "agent", "text": "The editing agent proposes a tighter trim. Nothing changes until we approve it." },
+    { "id": "m07", "scene": "localise", "text": "Captions go into isiZulu as a draft. A person approves every line before anything renders." },
+    { "id": "m08", "scene": "dub", "text": "Then a small dub: a synthetic voice reads each approved line, fitted to its timing, over the original sound. It is never the speaker's own voice, and the export says so." },
+    { "id": "m09", "scene": "protect", "text": "Protect records who agreed to what. A guest who agrees to voice only is blurred in every render." },
+    { "id": "m10", "scene": "spatial", "text": "The Spatial Canvas maps the whole story, live, over a Joburg night." },
+    { "id": "m11", "scene": "themes", "text": "Creators can make the studio theirs, with optional themes. Kasi Neon, Ndebele, Golden Hour." },
+    { "id": "m12", "scene": "publish", "text": "Publish runs a policy pre-check, renders a vertical clip, and hands us the file." },
+    { "id": "m13", "scene": "youtube", "text": "We posted it ourselves, unlisted, on YouTube, and logged the link back in IZWI." },
+    { "id": "m14", "scene": "end", "text": "IZWI AI, by Team Sonar. Create, localise, protect, publish, and earn. Your story, in every language." }
+  ]
+}

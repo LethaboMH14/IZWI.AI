@@ -210,3 +210,14 @@ The repository description is quoted where the README span was not captured. cmd
 - **Measured from the images:** hex values and layout proportions.
 - **Decided:** contrast ratios are computed, not estimated.
 - **What a raster cannot show:** a raster reference is not an accessible implementation, so every screen is checked in a browser at 1440×900 and 390×844, with keyboard and screen-reader passes.
+
+## 12. Optional creator themes (29 Nov 2026)
+- **Status:** opt-in per user in Settings → Preferences, beside Warm paper and High contrast. The approved look stays the default for everyone. Lethabo to confirm they may ship beyond the demo.
+- **Kasi Neon:** deeper charcoal shell, electric amber, a teal glow under the header and on the active stage.
+- **Ndebele band:** near-black shell with a header band of red, yellow, blue, green and white blocks outlined in black. The band is CSS gradients, inspired by Ndebele wall painting and not copied from a specific work. A cultural review is recommended before wider release.
+- **Golden Hour:** sienna shell with a sunset gradient across header and rail, cream panels and a coral accent.
+- **Rules:**
+  - Working panels stay light in every theme: no dark Flat Studio, and no purple.
+  - The text pairs are tested at WCAG AA in `web/tests/contrast.test.ts`, and that test also rejects purple.
+  - The pixel audit for each theme is in `docs/qa/2026-11-29/`.
+- **Spatial Canvas:** the skyline is now animated over the Jozi photo (windows, light trails, haze, rolling grid). It is static under reduced motion, save-data and the static-scene switch.

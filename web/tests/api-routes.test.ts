@@ -47,6 +47,7 @@ const ROUTES: Entry[] = [
   { path: "public/review/[token]", params: { token: "z".repeat(32) }, methods: { GET: {}, POST: { json: { action: "decision", author: "x", decision: "approve" } } }, kind: "public" },
   { path: "system", params: {}, methods: { GET: {} }, kind: "session" },
   { path: "starter-templates", params: {}, methods: { GET: {} }, kind: "session" },
+  { path: "dub", params: {}, methods: { GET: {} }, kind: "session" },
   { path: "team", params: {}, methods: { GET: {}, POST: { json: { email: "x@example.test" } } }, kind: "session" },
   { path: "upload/[[...tus]]", params: {}, methods: { GET: {}, POST: {}, PATCH: {}, HEAD: {}, DELETE: {}, OPTIONS: {} }, kind: "tus" },
   { path: "upload/s3", params: {}, methods: { POST: { json: { projectId: A.project, filename: "a.mp4", size: 1 } } }, kind: "hosted-only" },

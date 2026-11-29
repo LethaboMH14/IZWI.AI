@@ -9,7 +9,7 @@ export const DEFAULT_PREFERENCES = {
 } as const;
 
 export type UserPreferences = {
-  theme: "approved" | "warm" | "high-contrast";
+  theme: "approved" | "warm" | "high-contrast" | "kasi-neon" | "ndebele" | "golden-hour";
   accent: "amber" | "terracotta" | "forest" | "ocean";
   fontPair: "project" | "clean";
   textSize: "standard" | "large" | "larger";

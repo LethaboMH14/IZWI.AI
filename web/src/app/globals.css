@@ -45,6 +45,86 @@
 /* Optional, per-user appearance tokens. The approved default remains the root token set above. */
 .z-shell[data-izwi-theme="warm"] { --ivory: #f7f1e6; --paper: #fffdf8; --sand: #ece3d4; --sand-2: #e1d5c3; --ink: #28231e; --ink-2: #51483d; --muted: #6b5f51; --line: #d8cbbb; }
 .z-shell[data-izwi-theme="high-contrast"] { --ivory: #fff; --paper: #fff; --sand: #eee; --sand-2: #ddd; --line: #777; --ink: #000; --ink-2: #222; --muted: #444; --shadow: 0 0 0 1px #555; }
+/* Optional creator themes (29 Nov 2026). Chosen per user in Settings; the approved look stays the default.
+   Working panels stay light in every theme (no dark Flat Studio); only the shell and accents change. No purple.
+   Each block lists the tokens tests/contrast.test.ts checks, one per line, so the test can read them. */
+.z-shell[data-izwi-theme="kasi-neon"] {
+  --z-shell-0: #0c0b0a;
+  --z-shell-1: #11100e;
+  --z-shell-2: #151311;
+  --z-shell-3: #181614;
+  --z-shell-4: #221f1b;
+  --z-shell-page: #141210;
+  --z-shell-text: #f6eedc;
+  --z-shell-muted: #b4ad9f;
+  --z-shell-active: #1d2a28;
+  --z-ivory-0: #f8f5ee;
+  --z-ivory-1: #f4f0e7;
+  --z-ivory-2: #efeadf;
+  --z-ink: #15120f;
+  --z-ink-muted: #5d564c;
+  --z-amber: #ffb01f;
+  --z-amber-strong: #e58a00;
+  --z-amber-text: #7f4800;
+  --z-neon: #19d3c5;
+  --z-sel-tint: rgba(25, 211, 197, 0.12);
+  --z-edge: rgba(25, 211, 197, 0.45);
+  --z-edge-lit: #19d3c5;
+}
+.z-shell[data-izwi-theme="kasi-neon"] .z-header { box-shadow: inset 0 -1px 0 rgba(25, 211, 197, 0.45), 0 1px 14px rgba(25, 211, 197, 0.12); }
+.z-shell[data-izwi-theme="kasi-neon"] .z-tabs.z-tone-shell .z-tab[data-active] { color: #fff; text-shadow: 0 0 10px rgba(255, 176, 31, 0.6); box-shadow: inset 0 -2px 0 var(--z-neon), 0 6px 14px -8px var(--z-neon); }
+.z-shell[data-izwi-theme="kasi-neon"] .z-rail-item[aria-current="page"] { box-shadow: inset 2px 0 0 var(--z-neon); }
+.z-shell[data-izwi-theme="ndebele"] {
+  --z-shell-0: #101010;
+  --z-shell-1: #141414;
+  --z-shell-2: #181818;
+  --z-shell-3: #1b1b1b;
+  --z-shell-4: #262626;
+  --z-shell-page: #171717;
+  --z-shell-text: #ffffff;
+  --z-shell-muted: #c4c4c4;
+  --z-shell-active: #2a2416;
+  --z-ivory-0: #fffaf0;
+  --z-ivory-1: #fdf5e6;
+  --z-ivory-2: #faefdc;
+  --z-ivory-line: #1a1a1a33;
+  --z-ink: #111111;
+  --z-ink-muted: #4f4a42;
+  --z-amber: #f5c400;
+  --z-amber-strong: #c8102e;
+  --z-amber-text: #a10d25;
+  --z-nd-red: #c8102e;
+  --z-nd-blue: #1f4fa3;
+  --z-nd-yellow: #f5c400;
+  --z-nd-green: #1d7a46;
+  --z-sel-ring: 0 0 0 2px var(--z-ink), 0 0 0 4px var(--z-nd-yellow);
+}
+/* Ndebele-inspired band: blocks of colour outlined in black, drawn with gradients only (no images). */
+.z-shell[data-izwi-theme="ndebele"] .z-header { border-bottom: 0; background-image: linear-gradient(var(--z-shell-1), var(--z-shell-1)), repeating-linear-gradient(90deg, #111 0 4px, var(--z-nd-red) 4px 34px, #111 34px 38px, #fff 38px 50px, #111 50px 54px, var(--z-nd-yellow) 54px 84px, #111 84px 88px, var(--z-nd-blue) 88px 118px, #111 118px 122px, #fff 122px 134px, #111 134px 138px, var(--z-nd-green) 138px 168px); background-size: 100% calc(100% - 6px), 168px 6px; background-position: top, bottom; background-repeat: no-repeat, repeat-x; }
+.z-shell[data-izwi-theme="ndebele"] .z-tabs.z-tone-shell .z-tab[data-active] { box-shadow: inset 0 -3px 0 var(--z-nd-yellow); }
+.z-shell[data-izwi-theme="golden-hour"] {
+  --z-shell-0: #1f1210;
+  --z-shell-1: #26150f;
+  --z-shell-2: #2c1912;
+  --z-shell-3: #301c14;
+  --z-shell-4: #3c241a;
+  --z-shell-page: #2a1811;
+  --z-shell-text: #fff0dc;
+  --z-shell-muted: #d3b79c;
+  --z-shell-active: #4a2a1a;
+  --z-ivory-0: #fff7ea;
+  --z-ivory-1: #fff2e0;
+  --z-ivory-2: #ffecd6;
+  --z-ink: #2a1a12;
+  --z-ink-muted: #6e5444;
+  --z-amber: #ff8a5c;
+  --z-amber-strong: #e8643a;
+  --z-amber-text: #9a3816;
+  --z-amber-tint: #ffd9c4;
+  --z-sel-tint: rgba(255, 138, 92, 0.12);
+}
+.z-shell[data-izwi-theme="golden-hour"] .z-header { background-image: linear-gradient(90deg, rgba(255, 138, 92, 0.22), rgba(255, 196, 92, 0.12) 45%, transparent 80%); }
+.z-shell[data-izwi-theme="golden-hour"] .z-rail { background-image: linear-gradient(180deg, rgba(255, 160, 80, 0.14), transparent 60%); }
 .z-shell[data-izwi-accent="amber"] { --amber: #8a5a0b; --amber-deep: #714500; --gold: #e9a21b; }
 .z-shell[data-izwi-accent="terracotta"] { --amber: #a64a2c; --amber-deep: #74301d; --gold: #efb08d; --tint: #f7d6c7; --tint-2: #fff0e8; }
 .z-shell[data-izwi-accent="forest"] { --amber: #54794d; --amber-deep: #365630; --gold: #a8c99c; --tint: #d9e8d3; --tint-2: #eff5ec; }

@@ -13,6 +13,8 @@ import { toEDL, toOTIO } from "./interop";
 import { blurNote, gateFor, gateReason } from "./rights";
 import { providerChain, translateLines, withFallback, type ProviderRow } from "./providers";
 import { isPreset, PRESETS, renderClip } from "./render";
+import { buildDubTrack, DUB_MODEL, DUB_NOTE, dubRefusal, geminiKey } from "./dub";
+import { dubEnabled } from "./flags";
 import { PROVENANCE_LABEL, verifyProvenance, writeProvenance } from "./provenance";
 import { canonical, ledgerKeys } from "./ledger";
 import { LANGUAGES, langName } from "../lib/languages";
@@ -320,8 +322,11 @@ async function renderJob(c: JobCtx) {
   const src = await latest(proj.id, "source") ?? fail("The original recording is missing.");
   const p = parse<Probe>(src.meta, { durationMs: src.duration_ms ?? 0, hasAudio: true, hasVideo: false, format: "" });
   let lines: CapLine[] = [];
+  const dub = c.input.dub === true;
+  let dubTrackStatus: { status: string } | undefined;
   if (out.language) {
     const track = await one<{ id: string; kind: string; status: string }>(`SELECT id, kind, status FROM caption_track WHERE project_id = ? AND language = ? ORDER BY kind = 'source' DESC LIMIT 1`, proj.id, out.language);
+    dubTrackStatus = track ?? undefined;
     if (!track) fail(`There are no ${langName(out.language)} captions yet.`);
     if (track.kind === "translation" && track.status !== "approved") {
       const reason = `${langName(out.language)} captions are still a draft. Approve every line first.`;
@@ -330,6 +335,12 @@ async function renderJob(c: JobCtx) {
     }
     const rows = await all<LineRow>(`SELECT * FROM caption_line WHERE track_id = ? ORDER BY idx`, track.id);
     lines = sliceLines(rows.map((r) => ({ startMs: r.start_ms, endMs: r.end_ms, text: r.text, words: parse<Word[] | null>(r.words, null) })), clip.start_ms, clip.end_ms);
+  }
+  // A dub needs the same approved lines and the same consent yes as the render, plus the workspace's own Gemini key.
+  const dubKey = dub ? await geminiKey(proj.workspace_id) : null;
+  if (dub) {
+    const refusal = dubRefusal({ flag: dubEnabled(), language: out.language, track: dubTrackStatus, gateOk: gate.ok, hasKey: !!dubKey, lines: lines.length });
+    if (refusal) { await run(`UPDATE output SET status = 'failed', note = ?, updated_at = ? WHERE id = ?`, refusal, now(), out.id); fail(refusal); }
   }
   const preset = PRESETS[out.preset];
   const key = storageKey(proj.workspace_id, proj.id, `render-${out.id}-${c.job.attempts}-${c.job.worker_id}.mp4`);
@@ -342,9 +353,12 @@ async function renderJob(c: JobCtx) {
   const ass = out.burn && lines.length ? toASS(lines, { width: preset.w, height: preset.h, font: BIN.captionFont, karaoke: lines.some((l) => l.words.length > 0) }) : undefined;
   const renderDir = tmpDir(`${c.job.id}-${c.job.attempts}`);
   try {
+    const voiceTrack = dub && dubKey
+      ? await buildDubTrack({ key: dubKey, lines: lines.map((l) => ({ startMs: l.startMs, endMs: l.endMs, text: l.text })), durMs: clip.end_ms - clip.start_ms, workDir: renderDir, signal: c.signal, onLine: (i, n) => c.beat(0.05 + (i / n) * 0.35, `Synthetic voice, line ${i + 1} of ${n}`) })
+      : undefined;
     await renderClip({
-      src: await localCopy(src.storage_key), out: absPath(tempKey), workDir: renderDir, startMs: clip.start_ms, endMs: clip.end_ms,
-      preset: out.preset, hasVideo: p.hasVideo, hasAudio: p.hasAudio, blurPicture: (gate.blur?.length ?? 0) > 0, ass, onProgress: (x) => c.beat(x * 0.95, `Rendering ${preset.label}`), signal: c.signal,
+      src: await localCopy(src.storage_key), out: absPath(tempKey), workDir: renderDir, startMs: clip.start_ms, endMs: clip.end_ms, voiceTrack,
+      preset: out.preset, hasVideo: p.hasVideo, hasAudio: p.hasAudio, blurPicture: (gate.blur?.length ?? 0) > 0, ass, onProgress: (x) => c.beat((voiceTrack ? 0.4 + x * 0.55 : x * 0.95), `Rendering ${preset.label}`), signal: c.signal,
     });
   } catch (e) {
     rmSync(absPath(tempKey), { force: true });
@@ -353,7 +367,7 @@ async function renderJob(c: JobCtx) {
     rmSync(renderDir, { recursive: true, force: true });
   }
   const slug = clip.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40).replace(/^-|-$/g, "") || "clip";
-  const filename = `${slug}-${out.preset}${out.language ? "-" + out.language : ""}.mp4`;
+  const filename = `${slug}-${out.preset}${out.language ? "-" + out.language : ""}${dub ? "-dub" : ""}.mp4`;
   let assetId = "";
   let uploaded = false;
   const keys = ledgerKeys();
@@ -362,7 +376,7 @@ async function renderJob(c: JobCtx) {
     const sourceTrack = await one<{ engine: string }>(`SELECT engine FROM caption_track WHERE project_id = ? AND kind = 'source' ORDER BY created_at DESC LIMIT 1`, proj.id);
     await writeProvenance(absPath(tempSidecarKey), {
       output_id: out.id, project_id: proj.id, created_at: now(), declaration: snapshot.declaration,
-      ai_use: { transcription: sourceTrack?.engine || "whisper.cpp base", planner: plan?.planner || "rules" },
+      ai_use: { transcription: sourceTrack?.engine || "whisper.cpp base", planner: plan?.planner || "rules", ...(dub ? { synthetic_voice: `Gemini TTS ${DUB_MODEL}. Not the speaker's own voice.` } : {}) },
       consent_refs: snapshot.consentRefs,
     }, absPath(tempKey), keys);
     if (!verifyProvenance(readFileSync(absPath(tempSidecarKey)), readFileSync(absPath(tempKey)), keys.pubHex).ok) throw new Error("Provenance verification failed.");
@@ -396,7 +410,7 @@ async function renderJob(c: JobCtx) {
       assetId = newId("ast");
       await run(`INSERT INTO asset (id, workspace_id, project_id, kind, storage_key, filename, mime, bytes, sha256, duration_ms, width, height, meta, created_at) VALUES (?, ?, ?, 'render', ?, ?, 'video/mp4', ?, ?, ?, ?, ?, ?, ?)`, assetId, proj.workspace_id, proj.id, key, filename, mediaBytes, mediaHash, clip.end_ms - clip.start_ms, preset.w, preset.h, JSON.stringify({ outputId: out.id, clipId: clip.id, provenance: PROVENANCE_LABEL, sidecar: path.basename(absPath(sidecarKey)) }), now());
       if (srtKey && tempSrtKey) await run(`INSERT INTO asset (id, workspace_id, project_id, kind, storage_key, filename, mime, bytes, sha256, meta, created_at) VALUES (?, ?, ?, 'caption', ?, ?, 'application/x-subrip', ?, ?, ?, ?)`, newId("ast"), proj.workspace_id, proj.id, srtKey, `${slug}-${out.language}.srt`, srtBytes, srtHash, JSON.stringify({ outputId: out.id }), now());
-      await run(`UPDATE output SET status = 'ready', asset_id = ?, note = ?, updated_at = ? WHERE id = ?`, assetId, p.hasVideo ? blurNote(gate) : null, now(), out.id);
+      await run(`UPDATE output SET status = 'ready', asset_id = ?, note = ?, updated_at = ? WHERE id = ?`, assetId, [p.hasVideo ? blurNote(gate) : null, dub ? DUB_NOTE : null].filter(Boolean).join(" ") || null, now(), out.id);
       await run(`UPDATE job SET status = 'succeeded', output = ?, progress = 1, stage = 'done', lease_until = NULL, finished_at = ? WHERE id = ?`, JSON.stringify({ outputId: out.id, preset: out.preset, bytes: mediaBytes, provenance: PROVENANCE_LABEL }), now(), c.job.id);
       return "ready";
     });
