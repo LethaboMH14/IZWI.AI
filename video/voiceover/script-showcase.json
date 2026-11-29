@@ -1,0 +1,146 @@
+{
+  "note": "Script for the 3-minute IZWI AI showcase, 29 Nov 2026. DRAFT for Sibusiso and Team Sonar to review before any TTS is generated. Speakers: 'team' = said live by Team Sonar on camera or mic; 'narrator' = voice-over (Gemini TTS, synthetic, said on the end card); 'label' = on-screen text only. Status matches the build: works = runs in the recorded local build; partial = runs with a stated limit; planned = not built. Lines marked 'if' depend on something that has not happened yet and are replaced by their fallback if it does not happen live. Updated 11:35: co-host answered voice-only consent at 11:25 (s10); YouTube not connected, so s13/s14 use their fallback lines. s06 rewritten at 11:45 to match what the agent actually proposed in the recording.",
+  "targetSeconds": 180,
+  "voice": "Gemini TTS gemini-2.5-flash-preview-tts, voice Charon. Synthetic; the end card says so.",
+  "setswanaPreset": {
+    "text": "Rulaganya dibidio tsotlhe, sega dikarolo tse di botlhokwa, tsenya ditlhaloso, o bo o di fetolele mo dipuong tse dingwe.",
+    "gloss": "Organise all the videos, cut the important parts, add captions, and translate them into other languages.",
+    "check": "Drafted by Claude. A fluent Setswana speaker in the team must check the wording before recording."
+  },
+  "beats": [
+    {
+      "id": "s01",
+      "scene": "cold-open",
+      "seconds": 8,
+      "status": "works",
+      "team": "Sharp chat, Sawubona, Dumelang, we are live!",
+      "label": "Team Sonar, live (our own recording)"
+    },
+    {
+      "id": "s02",
+      "scene": "title",
+      "seconds": 5,
+      "status": null,
+      "narrator": "This is IZWI AI. One recording, many stories, in every language.",
+      "label": "IZWI AI · Create · Localise · Protect · Publish · Earn"
+    },
+    {
+      "id": "s03",
+      "scene": "upload",
+      "seconds": 10,
+      "status": "works",
+      "narrator": "We drop in several clips from our stream. Each one becomes its own story.",
+      "label": "Works · one story per file"
+    },
+    {
+      "id": "s04",
+      "scene": "transcribe",
+      "seconds": 10,
+      "status": "works",
+      "narrator": "IZWI transcribes on this laptop, with open-source Whisper, and we teach it how our words are spelled.",
+      "label": "Works · speech to text on this laptop (whisper.cpp)"
+    },
+    {
+      "id": "s05",
+      "scene": "preset",
+      "seconds": 16,
+      "status": "partial",
+      "team": "Rulaganya dibidio tsotlhe, sega dikarolo tse di botlhokwa, tsenya ditlhaloso, o bo o di fetolele mo dipuong tse dingwe.",
+      "narrator": "Then one instruction, in Setswana. We say it, and the same sentence goes to the editing agent.",
+      "label": "Partial · preset text, not speech-recognised: Whisper has no Setswana model. English: Organise all the videos, cut the important parts, add captions, and translate them."
+    },
+    {
+      "id": "s06",
+      "scene": "agent",
+      "seconds": 14,
+      "status": "partial",
+      "narrator": "The agent, running on Meta's model, answers with proposals. This time it only offered to add Sawubona, Dumelang and Nemisa to our spelling list. Nothing changes until we press Apply.",
+      "label": "Partial · from this instruction Meta muse-spark proposed 3 spelling-list words only, no cut or translation; a person applies each one"
+    },
+    {
+      "id": "s07",
+      "scene": "localise",
+      "seconds": 14,
+      "status": "partial",
+      "narrator": "Captions are drafted in local and global languages. They stay drafts until a person who speaks the language approves every line.",
+      "label": "Partial · machine drafts (Meta muse-spark), not reviewed"
+    },
+    {
+      "id": "s08",
+      "scene": "dub",
+      "seconds": 14,
+      "status": "partial",
+      "narrator": "A dub reads approved lines in a synthetic voice, fitted to the timing, over the original sound. It is never the speaker's own voice, and the file says so.",
+      "fallback": "Dubbing is built. It only runs on lines a person has approved, so here it waits.",
+      "label": "Partial · synthetic voice (Gemini TTS), approved lines only"
+    },
+    {
+      "id": "s09",
+      "scene": "blur",
+      "seconds": 14,
+      "status": "partial",
+      "narrator": "Not everyone wants their face online. We draw a box, and IZWI blurs that part of the picture.",
+      "label": "Partial · manual region, not face detection; a preview, not a release"
+    },
+    {
+      "id": "s10",
+      "scene": "protect",
+      "seconds": 12,
+      "status": "works",
+      "narrator": "Protect records who agreed to what. Our co-host agreed to their voice only, so IZWI blurs the whole picture in every render.",
+      "label": "Works · consent answered by the co-host on their own link; whole-frame blur, face-level blur planned"
+    },
+    {
+      "id": "s11",
+      "scene": "spatial",
+      "seconds": 13,
+      "status": "works",
+      "narrator": "The Spatial Canvas maps it all, live: clips, scenes, languages, outputs, and the platforms they go to.",
+      "label": "Works · live statuses from the story"
+    },
+    {
+      "id": "s12",
+      "scene": "policy",
+      "seconds": 12,
+      "status": "partial",
+      "narrator": "Before posting, a pre-check walks through YouTube's rules: captions, rights, consent, and AI disclosure, each linked to the policy.",
+      "label": "Partial · checklist with YouTube policy links, not an automated review"
+    },
+    {
+      "id": "s13",
+      "scene": "youtube",
+      "seconds": 15,
+      "status": "partial",
+      "if": "a consent-clear clip was uploaded live through IZWI",
+      "narrator": "We connect our own YouTube channel, and IZWI uploads the clip, unlisted.",
+      "fallback": "Uploading to YouTube from IZWI is built, but we did not connect our channel today, so nothing was posted.",
+      "label": "Built, not run today · the channel was not connected, nothing was posted"
+    },
+    {
+      "id": "s14",
+      "scene": "stats",
+      "seconds": 9,
+      "status": "planned",
+      "if": "s13 happened",
+      "narrator": "The numbers come straight from YouTube. A new video starts at zero, and we show the real zero.",
+      "fallback": "Analytics appear only after a real upload. We do not invent numbers.",
+      "label": "Shown only after a real upload · no numbers invented"
+    },
+    {
+      "id": "s15",
+      "scene": "earn",
+      "seconds": 9,
+      "status": "planned",
+      "narrator": "Earn lets brands ask to license a kept clip. Payments and monetisation come next.",
+      "label": "Licence enquiries work · payments and monetisation planned"
+    },
+    {
+      "id": "s16",
+      "scene": "end",
+      "seconds": 5,
+      "status": null,
+      "narrator": "IZWI AI, by Team Sonar. Your story, in every language.",
+      "label": "Local build, 29 Nov 2026. Captions are unreviewed drafts. Narration is a synthetic voice. Monetisation and payouts are not built."
+    }
+  ]
+}

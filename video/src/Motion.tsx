@@ -10,7 +10,8 @@ import { wipe } from "@remotion/transitions/wipe";
 import { LightLeak } from "@remotion/light-leaks";
 import { getAudioDurationInSeconds } from "@remotion/media-utils";
 import { loadFont as loadFraunces } from "@remotion/google-fonts/Fraunces";
-import edit from "./motion-edit.json";
+import motionEdit from "./motion-edit.json";
+import showcaseEdit from "./motion-showcase.json";
 
 const { fontFamily: display } = loadFraunces("normal", { weights: ["600", "700"], subsets: ["latin"] });
 const ui = "Helvetica Neue, Helvetica, Arial, sans-serif";
@@ -22,15 +23,34 @@ const TRANS = 15; // frames of each transition overlap
 
 type Frame = "laptop" | "phone" | "browser" | "split" | "full" | "title" | "end";
 type Shot = { src: string; from?: number; rate?: number; muted?: boolean; focus?: [number, number]; zoom?: number };
-type SceneCfg = { id: string; label: string; frame: Frame; vo?: string; caption?: string; dur?: number; kinetic?: string[]; shots?: Shot[]; left?: Shot; right?: Shot; leftLabel?: string; rightLabel?: string; pad?: number };
-const SCENES = edit.scenes as SceneCfg[];
-export type MotionProps = { durations: Record<string, number> };
+type Status = "works" | "partial" | "planned";
+type SceneCfg = { status?: Status; note?: string; id: string; label: string; frame: Frame; vo?: string; caption?: string; dur?: number; kinetic?: string[]; shots?: Shot[]; left?: Shot; right?: Shot; leftLabel?: string; rightLabel?: string; pad?: number; len?: number; voAt?: number; team?: { src: string; at?: number; volume?: number } };
+export type EditCfg = { note?: string; coldOpen: number; coldOpenSrc: string; coldOpenAudio?: string; coldOpenCaption: string; browserUrl: string; honesty: string; leaks: number[]; scenes: SceneCfg[] };
+export type MotionProps = { durations: Record<string, number>; missing?: string[] };
+const EditCtx = React.createContext<{ edit: EditCfg; missing: string[] }>({ edit: motionEdit as unknown as EditCfg, missing: [] });
 
-export const calculateMotionMetadata: CalculateMetadataFunction<MotionProps> = async () => {
+const clipSources = (e: EditCfg) => [e.coldOpenSrc, ...e.scenes.flatMap((s) => [...(s.shots ?? []), ...(s.left ? [s.left] : []), ...(s.right ? [s.right] : [])].map((x) => x.src))];
+// A file is missing when the static server 404s or answers with the Studio's HTML fallback.
+const isMissing = async (src: string) => { try { const r = await fetch(staticFile(src), { method: "HEAD" }); return !r.ok || /text\/html/.test(r.headers.get("content-type") ?? ""); } catch { return true; } };
+
+export const makeMetadata = (edit: EditCfg): CalculateMetadataFunction<MotionProps> => async () => {
   const durations: Record<string, number> = {};
-  for (const s of SCENES) durations[s.id] = s.vo ? await getAudioDurationInSeconds(staticFile(s.vo)) : (s.dur ?? 3);
-  const total = SCENES.reduce((t, s) => t + s2f((durations[s.id] ?? 3) + (s.pad ?? 0.5)), 0) - TRANS * (SCENES.length - 1) + s2f(edit.coldOpen);
-  return { durationInFrames: total, props: { durations } };
+  for (const s of edit.scenes) durations[s.id] = s.len ? s.len : s.vo ? await getAudioDurationInSeconds(staticFile(s.vo)).catch(() => s.dur ?? 3) : (s.dur ?? 3);
+  const missing: string[] = [];
+  for (const src of Array.from(new Set(clipSources(edit)))) if (await isMissing(src)) missing.push(src);
+  const total = edit.scenes.reduce((t, s) => t + s2f((durations[s.id] ?? 3) + (s.len ? 0 : (s.pad ?? 0.5))), 0) - TRANS * (edit.scenes.length - 1) + s2f(edit.coldOpen);
+  return { durationInFrames: total, props: { durations, missing } };
+};
+export const calculateMotionMetadata = makeMetadata(motionEdit as unknown as EditCfg);
+
+const STATUS = {
+  works: { text: "Works", bg: C.amber, color: C.ink, border: `3px solid ${C.amber}` },
+  partial: { text: "Partial", bg: C.ivory, color: C.ink, border: `3px solid ${C.amber}` },
+  planned: { text: "Planned", bg: C.ivory, color: C.ink, border: "3px dashed #d3a96f" },
+} as const;
+const StatusPill: React.FC<{ status: Status }> = ({ status }) => {
+  const st = STATUS[status];
+  return <div style={{ position: "absolute", top: 52, right: 56, background: st.bg, color: st.color, border: st.border, padding: "8px 24px", borderRadius: 999, font: `700 30px ${ui}`, boxShadow: "0 8px 24px rgba(0,0,0,.4)" }}>{st.text}</div>;
 };
 
 
@@ -83,6 +103,13 @@ const Clip: React.FC<{ shot: Shot; len: number; style?: React.CSSProperties }> =
   const z = shot.zoom ?? 1.12; const [fx, fy] = shot.focus ?? [0.5, 0.5];
   const scale = interpolate(f, [0, len], [1, z], { ...clamp, easing: Easing.inOut(Easing.cubic) });
   const isImg = /\.(png|jpe?g)$/i.test(shot.src);
+  const { missing } = React.useContext(EditCtx);
+  if (missing.includes(shot.src)) return (
+    <div style={{ position: "absolute", inset: 0, background: C.charcoal, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, ...style }}>
+      <div style={{ font: `600 44px ${ui}`, color: C.ivory }}>Recording to come</div>
+      <div style={{ font: `500 28px ${ui}`, color: C.muted }}>{shot.src}</div>
+    </div>
+  );
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#000", ...style }}>
       <div style={{ position: "absolute", inset: 0, transform: `scale(${scale})`, transformOrigin: `${fx * 100}% ${fy * 100}%` }}>
@@ -169,6 +196,7 @@ const Title: React.FC<{ len: number }> = ({ len }) => {
 };
 
 const EndCard: React.FC = () => {
+  const { edit } = React.useContext(EditCtx);
   const f = useCurrentFrame(); const { fps } = useVideoConfig();
   const pillars = ["Create", "Localise", "Protect", "Publish", "Earn"];
   return (
@@ -187,6 +215,7 @@ const EndCard: React.FC = () => {
 };
 
 const Scene: React.FC<{ s: SceneCfg; len: number; first: boolean }> = ({ s, len, first }) => {
+  const { edit } = React.useContext(EditCtx);
   const body = (() => {
     switch (s.frame) {
       case "title": return <Title len={len} />;
@@ -205,7 +234,9 @@ const Scene: React.FC<{ s: SceneCfg; len: number; first: boolean }> = ({ s, len,
     <AbsoluteFill style={{ background: C.night }}>
       {body}
       {s.frame !== "title" && s.frame !== "end" && <StageLabel text={s.label} />}
-      {s.vo && <Audio src={staticFile(s.vo)} />}
+      {s.status && <StatusPill status={s.status} />}
+      {s.vo && <Sequence from={s2f(s.voAt ?? 0)}><Audio src={staticFile(s.vo)} /></Sequence>}
+      {s.team && <Sequence from={s2f(s.team.at ?? 0)}><Audio src={staticFile(s.team.src)} volume={s.team.volume ?? 1} /></Sequence>}
       {s.kinetic && <Kinetic lines={s.kinetic} len={len} />}
       {s.right && !s.right.muted && <Audio src={staticFile(s.right.src)} startFrom={s2f(s.right.from ?? 0)} volume={0.9} />}
       {s.caption && s.frame !== "end" && <Captions text={s.caption} len={len} />}
@@ -218,14 +249,17 @@ const transitionFor = (i: number) => {
   return kinds[i % kinds.length] as unknown as ReturnType<typeof fade>;
 };
 
-export const Motion: React.FC<MotionProps> = ({ durations }) => {
-  const lens = SCENES.map((s) => s2f((durations[s.id] ?? 3) + (s.pad ?? 0.5)));
+const MotionBody: React.FC<MotionProps & { edit: EditCfg }> = ({ durations, edit, missing = [] }) => {
+  const SCENES = edit.scenes;
+  const lens = SCENES.map((s) => s2f((durations[s.id] ?? 3) + (s.len ? 0 : (s.pad ?? 0.5))));
   const firstLaptop = SCENES.findIndex((s) => s.frame === "laptop");
   return (
+    <EditCtx.Provider value={{ edit, missing }}>
     <AbsoluteFill style={{ background: C.night }}>
       <TransitionSeries>
         <TransitionSeries.Sequence durationInFrames={s2f(edit.coldOpen)}>
-          <Clip shot={{ src: edit.coldOpenSrc, muted: false, zoom: 1.06 }} len={s2f(edit.coldOpen)} />
+          <Clip shot={{ src: edit.coldOpenSrc, muted: !!edit.coldOpenAudio, zoom: 1.06 }} len={s2f(edit.coldOpen)} />
+          {edit.coldOpenAudio && <Sequence from={6}><Audio src={staticFile(edit.coldOpenAudio)} /></Sequence>}
           <StageLabel text="Team Sonar · live" />
           <Captions text={edit.coldOpenCaption} len={s2f(edit.coldOpen)} />
         </TransitionSeries.Sequence>
@@ -241,5 +275,11 @@ export const Motion: React.FC<MotionProps> = ({ durations }) => {
       {/* Light leaks between the pillars */}
       {edit.leaks.map((at: number, i: number) => <Sequence key={i} from={s2f(at)} durationInFrames={s2f(1.2)}><AbsoluteFill style={{ opacity: 0.55 }}><LightLeak seed={i + 3} hueShift={i * 20} /></AbsoluteFill></Sequence>)}
     </AbsoluteFill>
+    </EditCtx.Provider>
   );
 };
+
+export const Motion: React.FC<MotionProps> = (p) => <MotionBody {...p} edit={motionEdit as unknown as EditCfg} />;
+
+export const Showcase: React.FC<MotionProps> = (p) => <MotionBody {...p} edit={showcaseEdit as unknown as EditCfg} />;
+export const calculateShowcaseMetadata = makeMetadata(showcaseEdit as unknown as EditCfg);

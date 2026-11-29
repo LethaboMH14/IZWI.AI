@@ -6,6 +6,7 @@ import { clock, ago } from "@/lib/format";
 import { CONSENT_SCOPES, consentScope, type ConsentScopeId } from "@/lib/consent-scope";
 import { LINK_DAYS } from "@/lib/limits";
 import type { TabProps } from "./types";
+import { RegionBlurPanel } from "./RegionBlurPanel";
 import { Err, Pill, ShareLink, dateOf, useAct } from "./parts";
 import "@/app/consent-qr.css";
 
@@ -230,6 +231,7 @@ export function ProtectTab({ state, refresh }: TabProps) {
           </ul>
         )}
       </section>
+      <RegionBlurPanel state={state} />
     </div>
   );
 }

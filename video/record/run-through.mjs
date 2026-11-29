@@ -3,6 +3,16 @@
 //
 //   IZWI_LOGIN=<login file> IZWI_URL=http://127.0.0.1:4341 node run-through.mjs <outDir> <segment> [projectId]
 //
+// Segments: upload transcribe spelling scenes scene agent translate dub protect spatial theme publish
+//           preset blur youtube policy analytics
+//   upload: several takes in a row, each its own story: IZWI_TAKE_LIST="Take 1.mp4,Take 3.mp4,Take 6.mp4" (files in IZWI_TAKES).
+//   preset: opens the agent panel, clicks the "Setswana preset" chip, sends it. IZWI_APPLY=1 also clicks "Apply edit" on the first proposal.
+//   blur: Protect tab, "Blur a region (preview)". IZWI_BLUR_RECT="x,y,w,h" as fractions of the video box (default 0.55,0.15,0.3,0.45).
+//   youtube: Publish tab. Shows "Connect YouTube" and stops unless IZWI_YT_CONNECTED=1 (a human signs in outside the recording).
+//            Connected: shows the channel, opens "Upload to YouTube (Unlisted)" and pauses on the confirm step.
+//            IZWI_YT_CONFIRM=1 (a human's yes) clicks "Yes, upload", waits up to 5 min for the youtu.be link, then Refresh on stats.
+//   policy: Publish tab, ticks YouTube, "Run policy pre-check", scrolls the findings (a checklist, not an automated review).
+//   analytics: /app/analytics, honest empty state or real data.
 // The login file is read here and never printed. Segments are small on purpose, so a failed step can be re-recorded
 // on its own. Nothing here approves a translation: isiZulu lines are approved by a person on the team.
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
@@ -123,8 +133,10 @@ const SEGMENTS = {
   async translate() {
     await goto(`${proj()}/localise`, "Localise");
     const zu = page.getByRole("button", { name: /isiZulu/ }); if (await zu.count()) await click(zu, "Pick isiZulu");
-    await click(btn(/^Translate/), "Translate");
-    await until(async () => (await page.getByText(/of \d+ lines approved/).count()) > 1, "isiZulu draft ready", 240_000);
+    if (await btn(/^Translate/).count()) {
+      await click(btn(/^Translate/), "Translate");
+      await until(async () => (await page.getByText(/of \d+ lines approved/).count()) > 1, "isiZulu draft ready", 240_000);
+    } else { mark("isiZulu draft already exists (not approved)"); await page.waitForTimeout(3000); await page.mouse.wheel(0, 500); await page.waitForTimeout(3000); }
     await page.waitForTimeout(2500);
   },
   // 6b. Dub an approved track (the button only appears once every line is approved by a person).
@@ -156,11 +168,66 @@ const SEGMENTS = {
     await goto(`${proj()}/publish`, "Publish");
     await click(btn(/^Render/), "Render vertical");
     await until(async () => (await page.getByRole("link", { name: /Download/ }).count()) + (await btn(/Download/).count()) > 0, "Render ready", 300_000);
-    const check = btn(/Check before posting|Run pre-check|Check/); if (await check.count()) { await click(check, "Policy pre-check"); await page.waitForTimeout(3000); }
+    const check = btn(/Run policy pre-check/); if (await check.count()) { await click(check, "Policy pre-check"); await page.waitForTimeout(3000); }
     const dl = page.getByRole("link", { name: /Download/ });
     if (await dl.count()) { const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }).catch(() => null), click(dl, "Download")]); if (d) { const f = path.join(outDir, d.suggestedFilename()); await d.saveAs(f); mark(`Saved ${path.basename(f)}`); } }
     await page.waitForTimeout(2000);
   },
+  // 11. Setswana preset: a chip fills the agent input with a Setswana sentence (English gloss nearby). Partial: text, not speech recognition.
+  async preset() {
+    await goto(proj(), "Flat Studio");
+    await page.getByPlaceholder(/Ask the agent/i).first().waitFor({ timeout: 20_000 }).catch(() => {});
+    const chip = btn(/Setswana preset/); await chip.first().waitFor({ timeout: 20_000 }).catch(() => {});
+    if (await chip.count()) { await click(chip, "Setswana preset chip"); }
+    else { await typeIn(page.getByPlaceholder(/Ask the agent/i), "Rulaganya dibidio tsotlhe, sega dikarolo tse di botlhokwa, tsenya ditlhaloso, o bo o di fetolele mo dipuong tse dingwe.", "Type the Setswana preset"); }
+    await page.waitForTimeout(4500);
+    await click(btn("Send"), "Send the Setswana instruction");
+    await until(async () => (await btn(/Apply edit/).count()) > 0, "Proposal card(s)", 180_000);
+    await page.waitForTimeout(4000);
+    if (process.env.IZWI_APPLY === "1") { await click(btn(/Apply edit/), "Apply edit (first proposal)"); await page.waitForTimeout(3000); }
+  },
+  // 12. Blur a region (preview): drag a rectangle over the video, make the preview, play it. Manual region, not face detection.
+  async blur() {
+    await goto(`${proj()}/protect`, "Protect");
+    const head = page.getByText(/Blur a region \(preview\)/).first(); await head.scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(1500);
+    const panel = page.locator("section, div, form").filter({ has: head }).filter({ has: page.locator("video") }).last();
+    const vid = (await panel.locator("video").count()) ? panel.locator("video").first() : page.locator("video").first();
+    const b = await vid.boundingBox(); if (!b) throw new Error("no video box in the blur panel");
+    const [fx, fy, fw, fh] = (process.env.IZWI_BLUR_RECT || "0.55,0.15,0.3,0.45").split(",").map(Number);
+    const x0 = b.x + b.width * fx, y0 = b.y + b.height * fy, x1 = b.x + b.width * (fx + fw), y1 = b.y + b.height * (fy + fh);
+    await move(x0, y0); await page.waitForTimeout(300); await page.mouse.down();
+    for (let i = 1; i <= 20; i++) { await page.mouse.move(x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20); await page.waitForTimeout(25); }
+    await page.mouse.up(); mouse = { x: x1, y: y1 }; mark("Drag the region"); await page.waitForTimeout(1800);
+    const n0 = await page.locator("video").count();
+    await click(btn(/Make blur preview/), "Make blur preview");
+    await until(async () => (await page.locator("video").count()) > n0 || (await page.getByText(/preview ready|Download.*blur/i).count()) > 0, "Preview ready", 240_000);
+    const pv = page.locator("video").last(); await pv.scrollIntoViewIfNeeded().catch(() => {});
+    await pv.evaluate((v) => { v.muted = true; return v.play(); }).catch(() => {}); mark("Preview playing"); await page.waitForTimeout(4500);
+  },
+  // 13. YouTube: connect (a person, off camera), confirm step, upload (a person's yes), link, stats.
+  async youtube() {
+    await goto(`${proj()}/publish`, "Publish");
+    const connect = page.getByRole("link", { name: /Connect YouTube/ }).or(btn(/Connect YouTube/));
+    if (process.env.IZWI_YT_CONNECTED !== "1") { if (await connect.count()) { await connect.first().scrollIntoViewIfNeeded().catch(() => {}); mark("Connect YouTube shown (not clicked; a person signs in off camera)"); } await page.waitForTimeout(4000); return; }
+    const conn = page.getByText(/Connected:/).first(); await conn.waitFor({ timeout: 20_000 }).catch(() => {}); await conn.scrollIntoViewIfNeeded().catch(() => {}); mark("Connected channel shown"); await page.waitForTimeout(3500);
+    await click(btn(/Upload to YouTube \(Unlisted\)/), "Upload to YouTube (Unlisted)"); await page.waitForTimeout(4500); mark("Confirm step: file, channel, Unlisted");
+    if (process.env.IZWI_YT_CONFIRM === "1") {
+      await click(btn(/Yes, upload/), "Yes, upload (a person's yes)");
+      await until(async () => (await page.getByText(/youtu\.be\//).count()) > 0, "youtu.be link", 300_000);
+      await page.getByText(/youtu\.be\//).first().scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(3000);
+      const rf = btn(/Refresh/); if (await rf.count()) { await click(rf, "Refresh stats"); await page.waitForTimeout(4000); }
+    } else await page.waitForTimeout(3000);
+  },
+  // 14. Policy pre-check: a checklist with YouTube policy links, not an automated review.
+  async policy() {
+    await goto(`${proj()}/publish`, "Publish");
+    const yt = page.getByRole("checkbox", { name: /YouTube/ }); if (await yt.count()) await click(yt, "Tick YouTube");
+    await click(btn(/Run policy pre-check/), "Run policy pre-check"); await page.waitForTimeout(3000);
+    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 260); await page.waitForTimeout(1600); }
+    mark("Findings scrolled"); await page.waitForTimeout(1500);
+  },
+  // 15. Analytics: honest empty state or real data.
+  async analytics() { await goto("/app/analytics", "Analytics"); await page.waitForTimeout(6000); await page.mouse.wheel(0, 400); await page.waitForTimeout(3000); },
 };
 
 try { await SEGMENTS[segment](); } catch (e) { mark("error: " + String(e.message ?? e).slice(0, 200)); await page.screenshot({ path: path.join(outDir, `${segment}-error.png`) }); }

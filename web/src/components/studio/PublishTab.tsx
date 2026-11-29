@@ -8,6 +8,7 @@ import { Err, Pill, dateOf, useAct } from "./parts";
 import { PolicyPrecheck } from "./PolicyPrecheck";
 import { StarterTemplateLibrary } from "@/components/studio/StarterTemplateLibrary";
 import { ScheduleExport } from "@/components/studio/ScheduleExport";
+import { YouTubeDestination, YouTubeUpload } from "@/components/studio/YouTubeConnect";
 
 const PRESETS = [
   { id: "vertical", label: "9:16 vertical", use: "Reels, Shorts, TikTok" },
@@ -101,6 +102,7 @@ function OutputRow({ o, state, refresh }: { o: Output } & Pick<TabProps, "state"
       )}
       {o.status === "ready" && <PolicyPrecheck outputId={o.id} />}
       {o.status === "ready" && <ScheduleExport outputId={o.id} title={clip?.title ?? ""} />}
+      <YouTubeUpload outputId={o.id} fileName={o.asset?.filename ?? clip?.title ?? "this render"} posted={o.posted} refresh={refresh} />
       {o.posted ? (
         <p className="st-ok">You report posting on {o.posted.platform}{o.posted.url ? <> · <a className="link" href={o.posted.url} target="_blank" rel="noreferrer">open</a></> : ""}. Recorded on {dateOf(o.posted.at)}.</p>
       ) : o.status === "ready" ? (
@@ -203,7 +205,8 @@ export function PublishTab(props: TabProps) {
       <section className="st-card" aria-labelledby="pb-dest">
         <h2 id="pb-dest">Posting directly</h2>
         <ul className="st-list">
-          {["YouTube", "TikTok", "Instagram", "Facebook", "WhatsApp"].map((d) => (
+          <YouTubeDestination />
+          {["TikTok", "Instagram", "Facebook", "WhatsApp"].map((d) => (
             <li key={d} className="st-row"><b>{d}</b><span className="pill s-planned">Planned</span></li>
           ))}
         </ul>

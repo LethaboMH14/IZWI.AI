@@ -94,3 +94,34 @@ With hours to the deadline, each item was put in one of three groups: **built an
 **Not done:**
 - **Render and YouTube upload:** not done. Every take shows the co-host, whose consent is only requested, so nothing with them in it was rendered for posting or uploaded.
 - **Take 3:** whisper auto-detected Malay for it (spoken language left on "auto"). Choosing the language at upload avoids this.
+
+## Showcase demo: YouTube upload, region blur, Setswana preset (29 Nov, 11:00–12:00)
+
+Sibusiso asked for a 3-minute showcase. One Setswana instruction drives the edit, with a blurred face, Protect, the Spatial graph, YouTube policy and upload, analytics, suggestions, TTS and STT. Four agents built the pieces in parallel; each change is behind a flag and off by default.
+
+| Item | Status | Evidence |
+|---|---|---|
+| YouTube connect (Google OAuth, PKCE), Unlisted-only upload, real statistics | **Built and unit-tested; not run against Google.** The OAuth client was not set up in time, so nothing was posted | `IZWI_FLAG_YOUTUBE`, migration 18 `platform_connection` (refresh token sealed with `seal()`), `web/src/server/youtube.ts`, `web/src/app/api/youtube/**`, `web/src/components/studio/YouTubeConnect.tsx`, `web/tests/youtube.test.ts`. `privacyStatus` is fixed to `unlisted`; upload refuses held renders and needs `confirm: true` |
+| Region blur preview (creator draws a box) | **Works** locally. A manual region, not face detection; the preview is never a postable output | `IZWI_FLAG_REGION_BLUR`, `regionBlurFilter` in `web/src/server/render.ts`, `web/src/app/api/projects/[id]/blur-preview/route.ts`, `RegionBlurPanel.tsx`, `web/tests/region-blur.test.ts` |
+| Setswana preset instruction chip with English gloss | **Works**; preset text, not speech recognition (Whisper has no Setswana). Wording drafted by Claude; the team recorded it | `web/src/lib/presets.ts`, `AgentPanel.tsx`, `web/tests/presets.test.ts` |
+| What the agent did with it | **Partial.** Meta muse-spark proposed three spelling-list words (Sawubona, Dumelang, Nemisa) and no cut or translation | `plan_run` rows on `prj_c2f5c578640c4133befab0` |
+| Spatial Canvas platform nodes | **Works** for outputs recorded as posted; none are invented | `web/src/lib/spatial-layout.ts`, `web/tests/spatial-layout.test.ts` |
+| Bug fix: the agent column hid itself on desktop while answering | **Fixed.** The "switched off" rule matched any `.ag-note`; it now matches `.ag-off` only | `web/src/app/flat.css`, `AgentPanel.tsx` |
+| `npm run ci` | **Passed**: 69 files, 558 tests; typecheck, lint, build clean | Local run, 29 Nov |
+
+**Consent and the stream story:**
+- The co-host's first answer went to another local server and was not recorded on 4341.
+- A new link was made on 4341, and the co-host answered it themselves: **granted, voice only**, 11:25 SAST, ledger entry 68.
+- The old `IZWI.AI-qa` worker, which runs older code without the voice-only blur, took the first render and produced it **unblurred**. With Sibusiso's approval, that worker was stopped and the render withdrawn: file deleted, output marked failed with a note, audit entry 167. It was never posted.
+- The re-render on this branch's worker blurs the whole picture (`out_ac6d43689d5e4c0c9fa87e`).
+
+**Showcase video:** `izwi-video/out/izwi-ai-showcase-3min.mp4` (180 s, not committed).
+- **Footage:** live Playwright recordings of 4341. The co-host's face is blurred everywhere, both in IZWI's render and in the app screen recordings, which were blurred with ffmpeg before the edit.
+- **Voices:** narration is Gemini TTS (Charon); the opening and the Setswana instruction are Team Sonar's own recordings.
+- **Status pill on each beat:** Works, Partial or Planned.
+- **Sources:** script `video/voiceover/script-showcase.json`, edit `video/src/motion-showcase.json`.
+
+**Not done:**
+- **YouTube:** no real upload, so the stats beat is labelled planned.
+- **Dub:** no lines are approved, so no dub was made.
+- **Captions:** the isiZulu caption drafts are still unreviewed.

@@ -1,0 +1,322 @@
+{
+  "note": "3-minute showcase, 29 Nov 2026. Clips in public/rec-showcase are live Playwright recordings of the local build on 4341. Narration: Gemini TTS (Charon), voiceover/script-showcase.json. Team voices: public/team/opening.wav and setswana.wav, recorded by Team Sonar. Cold open: IZWI's own render of the stream with the whole picture blurred, because the co-host agreed to their voice only.",
+  "coldOpen": 8,
+  "coldOpenSrc": "team/stream-blurred.mp4",
+  "coldOpenAudio": "team/opening.wav",
+  "coldOpenCaption": "Sharp chat, Sawubona, Dumelang, we are live!",
+  "browserUrl": "127.0.0.1:4341",
+  "honesty": "Live recording of IZWI AI running locally on 29 Nov 2026. The co-host agreed to their voice only, so their picture is blurred, in IZWI's render and in the app recordings shown here. Caption translations are unreviewed machine drafts. Narration is a synthetic voice (Gemini TTS); the Setswana instruction and the opening are Team Sonar's own voices. No dub was made and nothing was posted to YouTube today. Analytics, payments and monetisation are not built.",
+  "leaks": [
+    8,
+    60,
+    120
+  ],
+  "scenes": [
+    {
+      "id": "title",
+      "label": "IZWI AI",
+      "frame": "title",
+      "len": 8,
+      "vo": "vo-showcase/s02.wav",
+      "voAt": 0.6
+    },
+    {
+      "id": "upload",
+      "label": "Create · upload several videos",
+      "frame": "laptop",
+      "len": 9,
+      "status": "works",
+      "vo": "vo-showcase/s03.wav",
+      "voAt": 0.5,
+      "caption": "Works · one story per file",
+      "shots": [
+        {
+          "src": "rec-showcase/safe/upload.mp4",
+          "from": 2,
+          "rate": 1.4,
+          "zoom": 1.06
+        }
+      ]
+    },
+    {
+      "id": "transcribe",
+      "label": "Create · speech to text",
+      "frame": "laptop",
+      "len": 10,
+      "status": "works",
+      "vo": "vo-showcase/s04.wav",
+      "voAt": 0.5,
+      "caption": "Works · speech to text on this laptop (whisper.cpp)",
+      "shots": [
+        {
+          "src": "rec-showcase/safe/transcribe.mp4",
+          "from": 0,
+          "rate": 1,
+          "zoom": 1.1,
+          "focus": [
+            0.8,
+            0.4
+          ]
+        },
+        {
+          "src": "rec-showcase/safe/preset.mp4",
+          "from": 0,
+          "rate": 1,
+          "zoom": 1.1,
+          "focus": [
+            0.8,
+            0.4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preset",
+      "label": "Create · one instruction in Setswana",
+      "frame": "laptop",
+      "len": 24,
+      "status": "partial",
+      "vo": "vo-showcase/s05.wav",
+      "voAt": 0.3,
+      "team": {
+        "src": "team/setswana.wav",
+        "at": 7.2
+      },
+      "caption": "Rulaganya dibidio tsotlhe, sega dikarolo tse di botlhokwa, tsenya ditlhaloso, o bo o di fetolele mo dipuong tse dingwe. (Organise all the videos, cut the important parts, add captions, and translate them.) A preset, not speech recognition: Whisper has no Setswana model.",
+      "shots": [
+        {
+          "src": "rec-showcase/safe/preset.mp4",
+          "from": 4.5,
+          "rate": 0.84,
+          "zoom": 1.3,
+          "focus": [
+            0.86,
+            0.55
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "label": "Create · the agent's proposals",
+      "frame": "laptop",
+      "len": 17,
+      "status": "partial",
+      "vo": "vo-showcase/s06.wav",
+      "voAt": 0.5,
+      "caption": "Partial · from this instruction Meta muse-spark proposed 3 spelling-list words only, no cut or translation; a person applies each one",
+      "shots": [
+        {
+          "src": "rec-showcase/safe/preset.mp4",
+          "from": 15,
+          "rate": 0.57,
+          "zoom": 1.3,
+          "focus": [
+            0.86,
+            0.45
+          ]
+        }
+      ]
+    },
+    {
+      "id": "localise",
+      "label": "Localise · caption drafts",
+      "frame": "laptop",
+      "len": 12,
+      "status": "partial",
+      "vo": "vo-showcase/s07.wav",
+      "voAt": 0.5,
+      "caption": "Partial · machine drafts (Meta muse-spark), not reviewed",
+      "shots": [
+        {
+          "src": "rec-showcase/translate.webm",
+          "from": 2,
+          "rate": 1.1,
+          "zoom": 1.12,
+          "focus": [
+            0.5,
+            0.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dub",
+      "label": "Localise · dub",
+      "frame": "laptop",
+      "len": 10,
+      "status": "partial",
+      "vo": "vo-showcase/s08f.wav",
+      "voAt": 0.5,
+      "caption": "Dubbing is built (synthetic Gemini voice) and runs only on lines a person approved. None are approved yet, so no dub was made.",
+      "shots": [
+        {
+          "src": "rec-showcase/translate.webm",
+          "from": 6,
+          "rate": 1,
+          "zoom": 1.12,
+          "focus": [
+            0.5,
+            0.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blur",
+      "label": "Protect · blur a region",
+      "frame": "laptop",
+      "len": 15,
+      "status": "partial",
+      "vo": "vo-showcase/s09.wav",
+      "voAt": 0.5,
+      "caption": "Partial · manual region, not face detection; a preview, not a release",
+      "shots": [
+        {
+          "src": "rec-showcase/safe/blur.mp4",
+          "from": 4,
+          "rate": 0.88,
+          "zoom": 1.12,
+          "focus": [
+            0.5,
+            0.55
+          ]
+        }
+      ]
+    },
+    {
+      "id": "protect",
+      "label": "Protect · consent",
+      "frame": "laptop",
+      "len": 12,
+      "status": "works",
+      "vo": "vo-showcase/s10.wav",
+      "voAt": 0.4,
+      "caption": "Works · consent answered by the co-host on their own link; whole-frame blur, face-level blur planned",
+      "shots": [
+        {
+          "src": "rec-showcase/safe/protect.mp4",
+          "from": 1,
+          "rate": 0.86,
+          "zoom": 1.12,
+          "focus": [
+            0.4,
+            0.35
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spatial",
+      "label": "Spatial Canvas",
+      "frame": "laptop",
+      "len": 13,
+      "status": "works",
+      "vo": "vo-showcase/s11.wav",
+      "voAt": 0.5,
+      "caption": "Works · live statuses from the story",
+      "shots": [
+        {
+          "src": "rec-showcase/spatial.webm",
+          "from": 1,
+          "rate": 0.82,
+          "zoom": 1.08
+        }
+      ]
+    },
+    {
+      "id": "policy",
+      "label": "Publish · YouTube policy pre-check",
+      "frame": "laptop",
+      "len": 14,
+      "status": "partial",
+      "vo": "vo-showcase/s12.wav",
+      "voAt": 0.5,
+      "caption": "Partial · checklist with YouTube policy links, not an automated review",
+      "shots": [
+        {
+          "src": "rec-showcase/policy.webm",
+          "from": 4,
+          "rate": 1.2,
+          "zoom": 1.12,
+          "focus": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "youtube",
+      "label": "Publish · YouTube upload",
+      "frame": "laptop",
+      "len": 9,
+      "status": "partial",
+      "vo": "vo-showcase/s13f.wav",
+      "voAt": 0.5,
+      "caption": "Built, not run today · the channel was not connected, nothing was posted",
+      "shots": [
+        {
+          "src": "rec-showcase/youtube.webm",
+          "from": 0,
+          "rate": 0.82,
+          "zoom": 1.12,
+          "focus": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stats",
+      "label": "Analytics",
+      "frame": "laptop",
+      "len": 7,
+      "status": "planned",
+      "vo": "vo-showcase/s14f.wav",
+      "voAt": 0.5,
+      "caption": "Shown only after a real upload · no numbers invented",
+      "shots": [
+        {
+          "src": "rec-showcase/analytics.webm",
+          "from": 1,
+          "rate": 1,
+          "zoom": 1.06
+        }
+      ]
+    },
+    {
+      "id": "earn",
+      "label": "Earn",
+      "frame": "full",
+      "len": 9,
+      "status": "planned",
+      "vo": "vo-showcase/s15.wav",
+      "voAt": 0.5,
+      "kinetic": [
+        "Earn",
+        "Licence enquiries: works",
+        "Payments and monetisation: planned"
+      ],
+      "shots": [
+        {
+          "src": "team/stream-blurred.mp4",
+          "from": 20,
+          "rate": 1,
+          "zoom": 1.04,
+          "muted": true
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "label": "IZWI AI",
+      "frame": "end",
+      "len": 10,
+      "vo": "vo-showcase/s16.wav",
+      "voAt": 0.6,
+      "caption": ""
+    }
+  ]
+}

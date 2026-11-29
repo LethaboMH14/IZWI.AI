@@ -52,3 +52,14 @@ export function seasonalLooksEnabled(): boolean {
 export function dubEnabled(): boolean {
   return process.env.IZWI_FLAG_DUB === "1";
 }
+
+// Connect a YouTube channel with Google OAuth and upload a ready, consent-clear output as Unlisted.
+// Needs YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET on the server. Off unless exactly "1".
+export function youtubeEnabled(): boolean {
+  return process.env.IZWI_FLAG_YOUTUBE === "1";
+}
+
+// Creator-drawn rectangle blur preview (manual region, not face detection). Off unless exactly "1".
+export function regionBlurEnabled(): boolean {
+  return process.env.IZWI_FLAG_REGION_BLUR === "1";
+}

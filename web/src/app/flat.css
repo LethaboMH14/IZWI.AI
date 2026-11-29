@@ -23,8 +23,8 @@
 
 /* When the feature flag is off, don't spend an entire desktop column on a one-line empty state. */
 @media (min-width: 1281px) {
-  .fs:has(.fs-agent .ag-note) { grid-template-columns: var(--z-panel-w) minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "project editor text" "project timeline timeline"; }
-  .fs:has(.fs-agent .ag-note) .fs-agent { display: none; }
+  .fs:has(.fs-agent .ag-off) { grid-template-columns: var(--z-panel-w) minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "project editor text" "project timeline timeline"; }
+  .fs:has(.fs-agent .ag-off) .fs-agent { display: none; }
 }
 
 .fs-editor { grid-area: editor; }
@@ -245,9 +245,9 @@
   .fs[data-project-open="true"] .fs-scrim, .fs[data-agent-open="true"] .fs-scrim { display: block; position: absolute; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.4); border-radius: var(--z-r-panel); }
 }
 @media (min-width: 768px) and (max-width: 1280px) {
-  .fs:has(.fs-agent .ag-note) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "toggles toggles" "editor text" "timeline timeline"; }
-  .fs:has(.fs-agent .ag-note) .fs-agent,
-  .fs:has(.fs-agent .ag-note) .fs-toggle-agent { display: none; }
+  .fs:has(.fs-agent .ag-off) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "toggles toggles" "editor text" "timeline timeline"; }
+  .fs:has(.fs-agent .ag-off) .fs-agent,
+  .fs:has(.fs-agent .ag-off) .fs-toggle-agent { display: none; }
 }
 @media (max-width: 1024px) {
   .fs { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "toggles toggles" "editor text" "timeline timeline"; }

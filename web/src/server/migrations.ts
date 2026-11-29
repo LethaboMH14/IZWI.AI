@@ -607,6 +607,23 @@ CREATE TABLE seasonal_proposal (
     sql: `ALTER TABLE user_preferences DROP CONSTRAINT IF EXISTS user_preferences_theme_check;
 ALTER TABLE user_preferences ADD CONSTRAINT user_preferences_theme_check CHECK (theme IN ('approved','warm','high-contrast','kasi-neon','ndebele','golden-hour'));`,
   },
+  {
+    version: 18,
+    name: "platform connection (YouTube OAuth, refresh token sealed)",
+    sql: `CREATE TABLE platform_connection (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  platform TEXT NOT NULL CHECK (platform IN ('youtube')),
+  channel_id TEXT,
+  channel_title TEXT,
+  scope TEXT,
+  token_sealed TEXT NOT NULL,
+  created_by TEXT,
+  created_at BIGINT,
+  updated_at BIGINT,
+  UNIQUE (workspace_id, platform)
+);`,
+  },
 ];
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
 

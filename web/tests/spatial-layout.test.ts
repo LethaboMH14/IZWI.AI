@@ -61,6 +61,19 @@ describe("buildGraph", () => {
     expect(done.nodes.some((n) => n.id === "prop:pl1")).toBe(false);
   });
 
+  it("shows the platform on posted outputs and links them to a platform node, only when recorded", () => {
+    const none = buildGraph(state());
+    expect(none.nodes.some((n) => n.kind === "platform")).toBe(false);
+    expect(none.columns.some((c) => c.label === "Platforms")).toBe(false);
+    const s = state();
+    const posted = { ...s, outputs: [{ ...s.outputs[0], posted: { platform: "YouTube", url: "https://youtu.be/x", at: 9 } }] } as ProjectState;
+    const g = buildGraph(posted);
+    expect(g.nodes.find((n) => n.id === "out:o1")?.data).toMatchObject({ state: "Posted · YouTube", platform: "YouTube", url: "https://youtu.be/x" });
+    expect(g.nodes.find((n) => n.kind === "platform")).toMatchObject({ id: "platform:youtube", data: { title: "YouTube", url: "https://youtu.be/x" } });
+    expect(g.edges.find((e) => e.id === "e:o1>platform:youtube")).toMatchObject({ source: "out:o1", target: "platform:youtube" });
+    expect(g.columns.find((c) => c.label === "Platforms")?.count).toBe(1);
+  });
+
   it("lights only the edges touching the selection", () => {
     const g = buildGraph(state());
     const lit = litEdges(g, new Set(["scene:c2"]));

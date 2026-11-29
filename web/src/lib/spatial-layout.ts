@@ -4,15 +4,15 @@
 import type { ProjectState } from "@/server/state";
 import { agentProposals, type ThreadProposal } from "./proposals";
 
-export type NodeKind = "source" | "scene" | "language" | "output" | "person" | "offer" | "proposal";
+export type NodeKind = "source" | "scene" | "language" | "output" | "platform" | "person" | "offer" | "proposal";
 export type Tone = "done" | "working" | "held" | "idle" | "proposal";
 export type GraphNode = {
   id: string;
   kind: NodeKind;
   position: { x: number; y: number };
-  data: { title: string; meta: string; state: string; tone: Tone; refId: string; startMs?: number; endMs?: number };
+  data: { title: string; meta: string; state: string; tone: Tone; refId: string; startMs?: number; endMs?: number; platform?: string; url?: string };
 };
-export type GraphEdge = { id: string; source: string; target: string; kind: "flow" | "consent" | "offer" | "proposal"; tone: Tone; dashed: boolean };
+export type GraphEdge = { id: string; source: string; target: string; kind: "flow" | "consent" | "offer" | "proposal" | "posted"; tone: Tone; dashed: boolean };
 export type Graph = { nodes: GraphNode[]; edges: GraphEdge[]; columns: { label: string; x: number; count: number }[] };
 
 export const COL_W = 300;
@@ -59,11 +59,29 @@ export function buildGraph(state: ProjectState, opts: { languageName?: (code: st
   const outputs = [...state.outputs].sort((a, b) => a.createdAt - b.createdAt || cmp(a.id, b.id));
   outputs.forEach((o, i) => {
     const tone: Tone = o.status === "ready" ? "done" : o.status === "failed" || o.status === "blocked" ? "held" : "working";
-    const word = o.posted ? "Marked as posted" : o.status === "ready" ? "Ready" : o.status === "blocked" ? "Held" : o.status === "failed" ? "Failed" : o.status === "running" ? "Rendering" : "Queued";
-    nodes.push({ id: `out:${o.id}`, kind: "output", position: place(3, i), data: { title: PRESET[o.preset] ?? cap(o.preset), meta: o.language ? `${lang(o.language)} captions` : o.burn ? "Source captions" : "No captions", state: word, tone, refId: o.id } });
+    const platform = o.posted?.platform?.trim() || "";
+    const word = o.posted ? (platform ? `Posted · ${platform}` : "Marked as posted") : o.status === "ready" ? "Ready" : o.status === "blocked" ? "Held" : o.status === "failed" ? "Failed" : o.status === "running" ? "Rendering" : "Queued";
+    nodes.push({ id: `out:${o.id}`, kind: "output", position: place(3, i), data: { title: PRESET[o.preset] ?? cap(o.preset), meta: o.language ? `${lang(o.language)} captions` : o.burn ? "Source captions" : "No captions", state: word, tone, refId: o.id, ...(o.posted && platform ? { platform } : {}), ...(o.posted?.url ? { url: o.posted.url } : {}) } });
     if (o.clipId && scenes.some((c) => c.id === o.clipId)) edges.push({ id: `e:${o.clipId}>${o.id}`, source: `scene:${o.clipId}`, target: `out:${o.id}`, kind: "flow", tone, dashed: false });
     const t = trackFor(o.language);
     if (t) edges.push({ id: `e:${t.id}>${o.id}`, source: `lang:${t.id}`, target: `out:${o.id}`, kind: "flow", tone: "idle", dashed: false });
+  });
+
+  // Platforms: only those a creator reported posting to (never invented), one node per platform, linked from its outputs
+  const platforms = new Map<string, { name: string; outputs: string[]; url?: string }>();
+  for (const o of outputs) {
+    const name = o.posted?.platform?.trim();
+    if (!o.posted || !name) continue;
+    const key = name.toLowerCase();
+    const entry = platforms.get(key) ?? { name, outputs: [] };
+    entry.outputs.push(o.id);
+    if (o.posted.url && !entry.url) entry.url = o.posted.url;
+    platforms.set(key, entry);
+  }
+  [...platforms.entries()].sort((a, b) => cmp(a[0], b[0])).forEach(([key, p], i) => {
+    const n = p.outputs.length;
+    nodes.push({ id: `platform:${key}`, kind: "platform", position: place(4, i), data: { title: p.name, meta: `${n} ${n === 1 ? "output" : "outputs"} reported posted`, state: "Reported by creator", tone: "done", refId: key, platform: p.name, ...(p.url ? { url: p.url } : {}) } });
+    for (const id of p.outputs) edges.push({ id: `e:${id}>platform:${key}`, source: `out:${id}`, target: `platform:${key}`, kind: "posted", tone: "done", dashed: false });
   });
 
   // Lower lane: people (column 2) and licence offers (column 3), below the taller of the upper columns
@@ -101,6 +119,7 @@ export function buildGraph(state: ProjectState, opts: { languageName?: (code: st
     { label: "Languages", x: COL_W * 2, count: tracks.length },
     { label: "Outputs", x: COL_W * 3, count: outputs.length },
   ];
+  if (platforms.size) columns.push({ label: "Platforms", x: COL_W * 4, count: platforms.size });
   return { nodes, edges, columns };
 }
 

@@ -87,3 +87,13 @@ After the fixes: 0 failing text elements across the 24 routes at both widths (th
 | Gemini TTS quota | Both workspace Gemini keys are one Google project. Free tier: 10 TTS requests per day per model, now used up. Probe output named `GenerateRequestsPerDayPerProjectPerModel-FreeTier` with a retry in about 3.3 h |
 | Two workers on one database | The `IZWI.AI-qa` worker (old code) and this branch's worker both claim jobs. Dub jobs need this branch's worker. Ask before stopping the old one |
 | Theme pixel audit | See `docs/qa/2026-11-29/themes-contrast-1440.json` and `-375.json` |
+
+## 6. Showcase build checks (29 Nov, 11:00–12:00)
+
+| Check | Result |
+|---|---|
+| `npm run ci` | Passed: 69 files, 558 tests (first run failed on two literal colours in the new blur panel; replaced with tokens) |
+| New tests | `youtube.test.ts` (8), `region-blur.test.ts` (7, includes a real ffmpeg run), `presets.test.ts`, Spatial platform nodes in `spatial-layout.test.ts`; new routes added to `api-routes.test.ts` |
+| Consent before render | Co-host answered their own link on 4341: granted, voice only. Render checked frame by frame for the whole-frame blur |
+| Old worker | Stopped with your approval after it rendered without blur; that render was withdrawn, never posted |
+| Not checked | Real Google OAuth sign-in and upload; a listener check of the narration; the Setswana wording by a fluent speaker |

@@ -32,6 +32,7 @@ const ROUTES: Entry[] = [
   { path: "projects/[id]/[action]", params: { id: A.project, action: "declare" }, methods: { POST: { json: {} } }, kind: "session" },
   { path: "projects/[id]/assistant", params: { id: A.project }, methods: { GET: {}, POST: { json: { providerId: A.provider, text: "hi" } } }, kind: "session" },
   { path: "projects/[id]/assistant/transcribe", params: { id: A.project }, methods: { POST: {} }, kind: "session" },
+  { path: "projects/[id]/blur-preview", params: { id: A.project }, methods: { GET: {}, POST: { json: { rect: { x: 0.2, y: 0.2, w: 0.3, h: 0.3 }, at: 0 } } }, kind: "session" },
   { path: "projects/[id]/design", params: { id: A.project }, methods: { GET: {}, POST: { json: { artifact: "thumbnail", platform: "youtube", headline: "x", subtitle: "", accent: "amber" } }, PATCH: { json: { id: "dsg_missing", action: "approve" } } }, kind: "session" },
   { path: "settings/preferences", params: {}, methods: { GET: {}, PATCH: { json: { theme: "warm", accent: "forest", fontPair: "clean", textSize: "large", reducedMotion: true } } }, kind: "session" },
   { path: "settings/languages", params: {}, methods: { GET: {}, PATCH: { json: { languages: ["zu", "en"] } } }, kind: "session" },
@@ -56,6 +57,11 @@ const ROUTES: Entry[] = [
   { path: "upload/s3/[id]/complete", params: { id: "up_x" }, methods: { POST: {} }, kind: "hosted-only" },
   { path: "workspace", params: {}, methods: { GET: {}, PATCH: { json: { device: "phone" } }, POST: { json: { name: "Studio" } } }, kind: "session" },
   { path: "workspace/audit", params: {}, methods: { GET: {} }, kind: "session" },
+  { path: "youtube", params: {}, methods: { GET: {}, DELETE: {} }, kind: "session" },
+  { path: "youtube/connect", params: {}, methods: { GET: {} }, kind: "session" },
+  { path: "youtube/callback", params: {}, methods: { GET: {} }, kind: "session" },
+  { path: "youtube/upload", params: {}, methods: { POST: { json: { outputId: "out_a", confirm: true } } }, kind: "session" },
+  { path: "youtube/stats", params: {}, methods: { GET: {} }, kind: "session" },
 ];
 
 const url = (e: Entry, params = e.params) => `/api/${e.path.replace(/\[\[?\.\.\.[a-z]+\]?\]/, "").replace(/\[([a-z]+)\]/g, (_m, k: string) => params[k] ?? k)}`;
@@ -73,6 +79,8 @@ beforeAll(async () => {
   process.env.IZWI_FLAG_HOME_TIPS = "1";
   process.env.IZWI_FLAG_DESIGN = "1";
   process.env.IZWI_FLAG_SEASONAL_LOOKS = "1";
+  process.env.IZWI_FLAG_YOUTUBE = "1";
+  process.env.IZWI_FLAG_REGION_BLUR = "1";
   db = await openTestDb();
   await db.execScript(`CREATE TABLE IF NOT EXISTS invitation (id TEXT PRIMARY KEY, "organizationId" TEXT, email TEXT, role TEXT, status TEXT, "expiresAt" TEXT)`);
   await seedWorkspace(db, "org_a", "own_a", A.project);
@@ -99,7 +107,7 @@ beforeAll(async () => {
   ];
   for (const s of sql) await db.run(s);
 }, 60_000);
-afterAll(async () => { delete process.env.IZWI_FLAG_PREFERENCES; delete process.env.IZWI_FLAG_LANGUAGES; delete process.env.IZWI_FLAG_POLICY_PRECHECK; delete process.env.IZWI_FLAG_STARTER_TEMPLATES; delete process.env.IZWI_FLAG_SCHEDULED_POSTS; delete process.env.IZWI_FLAG_HOME_TIPS; delete process.env.IZWI_FLAG_DESIGN; delete process.env.IZWI_FLAG_SEASONAL_LOOKS; await closeTestDb(db); });
+afterAll(async () => { delete process.env.IZWI_FLAG_PREFERENCES; delete process.env.IZWI_FLAG_LANGUAGES; delete process.env.IZWI_FLAG_POLICY_PRECHECK; delete process.env.IZWI_FLAG_STARTER_TEMPLATES; delete process.env.IZWI_FLAG_SCHEDULED_POSTS; delete process.env.IZWI_FLAG_HOME_TIPS; delete process.env.IZWI_FLAG_DESIGN; delete process.env.IZWI_FLAG_SEASONAL_LOOKS; delete process.env.IZWI_FLAG_YOUTUBE; delete process.env.IZWI_FLAG_REGION_BLUR; await closeTestDb(db); });
 beforeEach(() => { hoisted.session = null; });
 
 const TABLES = ["project", "asset", "clip", "caption_track", "caption_line", "person", "share_link", "job", "output", "listing", "enquiry", "comment", "provider", "plan_run", "declaration", "consent", "model_route", "workspace_pref"];

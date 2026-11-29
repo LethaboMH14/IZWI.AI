@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/z";
 import { api } from "@/lib/api";
 import { useAgentAsk } from "@/lib/agent-bus";
 import { agentProposals, type ThreadProposal } from "@/lib/proposals";
+import { SETSWANA_PRESET, SETSWANA_PRESET_GLOSS, SETSWANA_PRESET_NOTE } from "@/lib/presets";
 import { useAssistantEnabled, useProject } from "@/components/workspace/ProjectProvider";
 import { metaChips } from "@/components/studio/assistant-render";
 import { ProposalCard } from "./ProposalCard";
@@ -35,7 +36,7 @@ export function AgentPanel({ variant = "panel" }: { variant?: "panel" | "card" }
   return (
     <aside className={"ag-panel ag-v-" + variant} aria-label="IZWI Editing Agent">
       <header className="ag-head"><Sparkle size={18} weight="fill" aria-hidden="true" /><h2>IZWI Editing Agent</h2></header>
-      <p className="ag-note">The assistant is switched off.</p>
+      <p className="ag-note ag-off">The assistant is switched off.</p>
     </aside>
   );
 }
@@ -177,6 +178,7 @@ function Agent({ variant }: { variant: "panel" | "card" }) {
               <div className="ag-prompts">
                 {firstKept && <button type="button" className="ag-prompt" onClick={() => prefill(`Tighten the opening of ${firstKept}`)}>Tighten the opening of {firstKept}</button>}
                 <button type="button" className="ag-prompt" onClick={() => prefill("Find 3 highlights")}>Find 3 highlights</button>
+                <button type="button" className="ag-prompt" title={SETSWANA_PRESET_GLOSS} onClick={() => prefill(SETSWANA_PRESET)}>Setswana preset</button>
               </div>
             )}
           />
@@ -189,6 +191,7 @@ function Agent({ variant }: { variant: "panel" | "card" }) {
       </div>
 
       <form className="ag-compose" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          {text === SETSWANA_PRESET && <p className="ag-note" role="note">{SETSWANA_PRESET_GLOSS} {SETSWANA_PRESET_NOTE}</p>}
           <label htmlFor={`ag-in-${variant}`} className="sr-only">Ask the agent</label>
           <textarea id={`ag-in-${variant}`} ref={input} value={text} maxLength={2000} rows={compact ? 1 : 2}
             placeholder={ready.length === 0 ? "No assistant provider is ready" : "Ask the agent about this scene"}

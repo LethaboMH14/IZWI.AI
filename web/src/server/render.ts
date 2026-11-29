@@ -72,3 +72,53 @@ export async function renderClip(o: {
   args.push("-t", (dur / 1000).toFixed(3), "-c:v", "libx264", "-preset", "veryfast", "-crf", String(P.crf), "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart", "-f", "mp4", o.out); // explicit muxer: the release step renders to a .mp4.tmp name first
   await ffmpeg(args, { totalMs: dur, onProgress: o.onProgress, signal: o.signal, cwd: o.workDir });
 }
+
+// ---------- Creator-drawn region blur PREVIEW (behind IZWI_FLAG_REGION_BLUR) ----------
+// A manual rectangle, not face detection. Previews are short, scaled down and never registered as an output.
+export type BlurRect = { x: number; y: number; w: number; h: number };
+export const BLUR_MIN_SIZE = 0.05;
+export const BLUR_PREVIEW_MAX_SEC = 6;
+
+/** Clamp a fractional rectangle into the frame (min 5% per side). Returns null when it is unusable. */
+export function normalizeBlurRect(r: Partial<BlurRect> | null | undefined): BlurRect | null {
+  if (!r) return null;
+  const { x, y, w, h } = r;
+  if (![x, y, w, h].every((n) => typeof n === "number" && Number.isFinite(n))) return null;
+  if ((w as number) < BLUR_MIN_SIZE || (h as number) < BLUR_MIN_SIZE) return null;
+  const cw = Math.min(1, w as number), ch = Math.min(1, h as number);
+  const round = (n: number) => Math.round(n * 10000) / 10000;
+  return { x: round(Math.min(Math.max(0, x as number), 1 - cw)), y: round(Math.min(Math.max(0, y as number), 1 - ch)), w: round(cw), h: round(ch) };
+}
+
+/** filter_complex: scale to <=720p, copy the rectangle, blur it hard (gaussian), overlay it back. Output label [v]. */
+export function regionBlurFilter(rect: BlurRect): string {
+  const r = normalizeBlurRect(rect);
+  if (!r) throw new ToolError("Draw a blur rectangle at least 5% wide and tall, inside the picture.");
+  // Even sizes keep yuv420p happy; the radius is capped by the crop so small rectangles stay valid.
+  const even = (e: string) => `2*trunc((${e})/2)`;
+  const crop = `crop=w=${even(`iw*${r.w}`)}:h=${even(`ih*${r.h}`)}:x=${even(`iw*${r.x}`)}:y=${even(`ih*${r.y}`)}`;
+  // gblur has no radius-vs-size limit, so even a 5% rectangle stays valid (boxblur rejects radii over half the crop).
+  const blur = "gblur=sigma=14:steps=3";
+  return [
+    "[0:v]scale=-2:'min(720\,ih)',format=yuv420p,split=2[base][reg]",
+    `[reg]${crop},${blur}[blur]`,
+    `[base][blur]overlay=x=${even(`W*${r.x}`)}:y=${even(`H*${r.y}`)},format=yuv420p[v]`,
+  ].join(";");
+}
+
+/** ffmpeg args for a short MP4 preview (no audio) or, with still, one JPEG frame. */
+export function regionBlurPreviewArgs(o: { src: string; out: string; rect: BlurRect; atSec: number; durSec?: number; still?: boolean }): string[] {
+  const at = Math.max(0, Number.isFinite(o.atSec) ? o.atSec : 0);
+  const dur = Math.min(BLUR_PREVIEW_MAX_SEC, Math.max(0.5, o.durSec ?? 4));
+  const base = ["-ss", at.toFixed(3), "-i", o.src, "-filter_complex", regionBlurFilter(o.rect), "-map", "[v]", "-an"];
+  return o.still
+    ? [...base, "-frames:v", "1", "-q:v", "3", "-f", "image2", o.out]
+    : [...base, "-t", dur.toFixed(3), "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-f", "mp4", o.out];
+}
+
+/** Runs the preview synchronously (short, scaled-down). Throws ToolError on failure or timeout. */
+export async function makeRegionBlurPreview(o: { src: string; out: string; rect: BlurRect; atSec: number; durSec?: number; still?: boolean; signal?: AbortSignal }) {
+  mkdirSync(path.dirname(o.out), { recursive: true });
+  const r = await runTool(BIN.ffmpeg, ["-y", "-hide_banner", "-nostats", ...regionBlurPreviewArgs(o)], { signal: o.signal, timeoutMs: 60_000 });
+  if (r.code !== 0) throw new ToolError(`FFmpeg could not make the blur preview: ${r.stderr.split(/\r?\n/).filter(Boolean).slice(-3).join(" ").slice(-400)}`);
+}
