@@ -130,7 +130,7 @@ em.l-zu, em.l-mix { color: var(--lc); }
 .capplayer figcaption { position: absolute; left: 0; right: 0; bottom: 64px; z-index: 2; padding: 0 16px; }
 .capplayer figcaption p { font-family: var(--display); font-weight: 800; font-size: var(--z-type-xl); line-height: 1.08; letter-spacing: -0.02em; animation: rise 0.4s var(--ease); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-.capplayer .w { color: rgba(255, 255, 255, 0.38); transition: color 0.18s; }
+.capplayer .w { color: rgba(255, 255, 255, 0.62); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); transition: color 0.18s; }
 .capplayer .w.lit { color: #fff; }
 .capplayer .w.lit.l-zu { color: var(--clay-tint); }
 .capplayer .w.lit.l-mix { color: var(--gold); }

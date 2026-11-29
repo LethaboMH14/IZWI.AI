@@ -1,0 +1,630 @@
+{
+ "method": "pixel-sampled, worst 10% of samples under each text box; text hidden for the background capture",
+ "server": "local build, 127.0.0.1:4341",
+ "runs": [
+  {
+   "route": "landing",
+   "path": "/",
+   "width": 1440,
+   "measured": 153,
+   "failures": [
+    {
+     "i": 234,
+     "text": "Sawubona",
+     "tag": "SPAN",
+     "cls": "w l-zu",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      1071,
+      774,
+      141,
+      34
+     ],
+     "ratio": 2.53,
+     "min": 3
+    },
+    {
+     "i": 235,
+     "text": "Mzansi,",
+     "tag": "SPAN",
+     "cls": "w l-mix",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      1071,
+      804,
+      105,
+      34
+     ],
+     "ratio": 2.72,
+     "min": 3
+    },
+    {
+     "i": 236,
+     "text": "welcome",
+     "tag": "SPAN",
+     "cls": "w l-en",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      1181,
+      804,
+      120,
+      34
+     ],
+     "ratio": 2.76,
+     "min": 3
+    },
+    {
+     "i": 237,
+     "text": "back",
+     "tag": "SPAN",
+     "cls": "w l-en",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      1071,
+      834,
+      65,
+      34
+     ],
+     "ratio": 2.73,
+     "min": 3
+    },
+    {
+     "i": 238,
+     "text": "to",
+     "tag": "SPAN",
+     "cls": "w l-en",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      1141,
+      834,
+      28,
+      34
+     ],
+     "ratio": 2.84,
+     "min": 3
+    },
+    {
+     "i": 240,
+     "text": "Stories.",
+     "tag": "SPAN",
+     "cls": "w l-en",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      1071,
+      865,
+      104,
+      34
+     ],
+     "ratio": 2.76,
+     "min": 3
+    }
+   ]
+  },
+  {
+   "route": "sign-in",
+   "path": "/sign-in",
+   "width": 1440,
+   "measured": 26,
+   "failures": [
+    {
+     "i": 44,
+     "text": "Sawubona",
+     "tag": "SPAN",
+     "cls": "w l-zu",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      970,
+      486,
+      143,
+      40
+     ],
+     "ratio": 2.77,
+     "min": 3
+    },
+    {
+     "i": 45,
+     "text": "Mzansi,",
+     "tag": "SPAN",
+     "cls": "w l-mix",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      1116,
+      481,
+      106,
+      39
+     ],
+     "ratio": 2.8,
+     "min": 3
+    },
+    {
+     "i": 46,
+     "text": "welcome",
+     "tag": "SPAN",
+     "cls": "w l-en",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      971,
+      517,
+      121,
+      39
+     ],
+     "ratio": 2.73,
+     "min": 3
+    },
+    {
+     "i": 49,
+     "text": "Jozi",
+     "tag": "SPAN",
+     "cls": "w l-mix",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      972,
+      550,
+      56,
+      36
+     ],
+     "ratio": 2.94,
+     "min": 3
+    },
+    {
+     "i": 50,
+     "text": "Stories.",
+     "tag": "SPAN",
+     "cls": "w l-en",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      1032,
+      545,
+      105,
+      39
+     ],
+     "ratio": 2.89,
+     "min": 3
+    }
+   ]
+  },
+  {
+   "route": "stories",
+   "path": "/app",
+   "width": 1440,
+   "measured": 85,
+   "failures": []
+  },
+  {
+   "route": "studio",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170",
+   "width": 1440,
+   "measured": 216,
+   "failures": []
+  },
+  {
+   "route": "spatial",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/spatial",
+   "width": 1440,
+   "measured": 102,
+   "failures": []
+  },
+  {
+   "route": "room",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/room",
+   "width": 1440,
+   "measured": 44,
+   "failures": []
+  },
+  {
+   "route": "localise",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/localise",
+   "width": 1440,
+   "measured": 206,
+   "failures": []
+  },
+  {
+   "route": "protect",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/protect",
+   "width": 1440,
+   "measured": 60,
+   "failures": []
+  },
+  {
+   "route": "publish",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/publish",
+   "width": 1440,
+   "measured": 206,
+   "failures": []
+  },
+  {
+   "route": "earn",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/earn",
+   "width": 1440,
+   "measured": 50,
+   "failures": []
+  },
+  {
+   "route": "design-stage",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/design",
+   "width": 1440,
+   "measured": 42,
+   "failures": []
+  },
+  {
+   "route": "settings",
+   "path": "/app/settings",
+   "width": 1440,
+   "measured": 36,
+   "failures": []
+  },
+  {
+   "route": "settings-lang",
+   "path": "/app/settings?tab=languages",
+   "width": 1440,
+   "measured": 47,
+   "failures": []
+  },
+  {
+   "route": "settings-conn",
+   "path": "/app/settings?tab=connections",
+   "width": 1440,
+   "measured": 124,
+   "failures": []
+  },
+  {
+   "route": "settings-seasonal",
+   "path": "/app/settings?tab=seasonal",
+   "width": 1440,
+   "measured": 21,
+   "failures": []
+  },
+  {
+   "route": "run-on",
+   "path": "/app/engine",
+   "width": 1440,
+   "measured": 197,
+   "failures": []
+  },
+  {
+   "route": "team",
+   "path": "/app/team",
+   "width": 1440,
+   "measured": 37,
+   "failures": []
+  },
+  {
+   "route": "extensions",
+   "path": "/app/extensions",
+   "width": 1440,
+   "measured": 305,
+   "failures": []
+  },
+  {
+   "route": "analytics",
+   "path": "/app/analytics",
+   "width": 1440,
+   "measured": 13,
+   "failures": []
+  },
+  {
+   "route": "trust",
+   "path": "/trust",
+   "width": 1440,
+   "measured": 111,
+   "failures": []
+  },
+  {
+   "route": "design",
+   "path": "/design",
+   "width": 1440,
+   "measured": 137,
+   "failures": []
+  },
+  {
+   "route": "design-system",
+   "path": "/design/system",
+   "width": 1440,
+   "measured": 123,
+   "failures": []
+  },
+  {
+   "route": "404",
+   "path": "/nope-404",
+   "width": 1440,
+   "measured": 5,
+   "failures": []
+  },
+  {
+   "route": "forgot",
+   "path": "/forgot-password",
+   "width": 1440,
+   "measured": 5,
+   "failures": []
+  },
+  {
+   "route": "landing",
+   "path": "/",
+   "width": 375,
+   "measured": 127,
+   "failures": [
+    {
+     "i": 234,
+     "text": "Sawubona",
+     "tag": "SPAN",
+     "cls": "w l-zu",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      34,
+      463,
+      141,
+      34
+     ],
+     "ratio": 2.85,
+     "min": 3
+    },
+    {
+     "i": 236,
+     "text": "welcome",
+     "tag": "SPAN",
+     "cls": "w l-en",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      34,
+      493,
+      120,
+      34
+     ],
+     "ratio": 2.72,
+     "min": 3
+    },
+    {
+     "i": 238,
+     "text": "to",
+     "tag": "SPAN",
+     "cls": "w l-en",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      228,
+      493,
+      28,
+      34
+     ],
+     "ratio": 2.84,
+     "min": 3
+    },
+    {
+     "i": 239,
+     "text": "Jozi",
+     "tag": "SPAN",
+     "cls": "w l-mix",
+     "color": "rgba(255, 255, 255, 0.38)",
+     "size": 28,
+     "weight": 800,
+     "opacity": 1,
+     "disabled": false,
+     "box": [
+      261,
+      493,
+      54,
+      34
+     ],
+     "ratio": 2.89,
+     "min": 3
+    }
+   ]
+  },
+  {
+   "route": "sign-in",
+   "path": "/sign-in",
+   "width": 375,
+   "measured": 15,
+   "failures": []
+  },
+  {
+   "route": "stories",
+   "path": "/app",
+   "width": 375,
+   "measured": 61,
+   "failures": []
+  },
+  {
+   "route": "studio",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170",
+   "width": 375,
+   "measured": 53,
+   "failures": []
+  },
+  {
+   "route": "spatial",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/spatial",
+   "width": 375,
+   "measured": 56,
+   "failures": []
+  },
+  {
+   "route": "room",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/room",
+   "width": 375,
+   "measured": 24,
+   "failures": []
+  },
+  {
+   "route": "localise",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/localise",
+   "width": 375,
+   "measured": 143,
+   "failures": []
+  },
+  {
+   "route": "protect",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/protect",
+   "width": 375,
+   "measured": 42,
+   "failures": []
+  },
+  {
+   "route": "publish",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/publish",
+   "width": 375,
+   "measured": 30,
+   "failures": []
+  },
+  {
+   "route": "earn",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/earn",
+   "width": 375,
+   "measured": 34,
+   "failures": []
+  },
+  {
+   "route": "design-stage",
+   "path": "/app/p/prj_f8cf21f8ebd449618cb170/design",
+   "width": 375,
+   "measured": 26,
+   "failures": []
+  },
+  {
+   "route": "settings",
+   "path": "/app/settings",
+   "width": 375,
+   "measured": 31,
+   "failures": []
+  },
+  {
+   "route": "settings-lang",
+   "path": "/app/settings?tab=languages",
+   "width": 375,
+   "measured": 42,
+   "failures": []
+  },
+  {
+   "route": "settings-conn",
+   "path": "/app/settings?tab=connections",
+   "width": 375,
+   "measured": 119,
+   "failures": []
+  },
+  {
+   "route": "settings-seasonal",
+   "path": "/app/settings?tab=seasonal",
+   "width": 375,
+   "measured": 16,
+   "failures": []
+  },
+  {
+   "route": "run-on",
+   "path": "/app/engine",
+   "width": 375,
+   "measured": 174,
+   "failures": []
+  },
+  {
+   "route": "team",
+   "path": "/app/team",
+   "width": 375,
+   "measured": 32,
+   "failures": []
+  },
+  {
+   "route": "extensions",
+   "path": "/app/extensions",
+   "width": 375,
+   "measured": 181,
+   "failures": []
+  },
+  {
+   "route": "analytics",
+   "path": "/app/analytics",
+   "width": 375,
+   "measured": 8,
+   "failures": []
+  },
+  {
+   "route": "trust",
+   "path": "/trust",
+   "width": 375,
+   "measured": 111,
+   "failures": []
+  },
+  {
+   "route": "design",
+   "path": "/design",
+   "width": 375,
+   "measured": 136,
+   "failures": []
+  },
+  {
+   "route": "design-system",
+   "path": "/design/system",
+   "width": 375,
+   "measured": 123,
+   "failures": []
+  },
+  {
+   "route": "404",
+   "path": "/nope-404",
+   "width": 375,
+   "measured": 5,
+   "failures": []
+  },
+  {
+   "route": "forgot",
+   "path": "/forgot-password",
+   "width": 375,
+   "measured": 5,
+   "failures": []
+  }
+ ]
+}

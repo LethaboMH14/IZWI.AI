@@ -88,7 +88,7 @@ function OutputRow({ o, state, refresh }: { o: Output } & Pick<TabProps, "state"
         <Pill status={o.status} />
       </div>
       <p>{presetLabel(o.preset)}{o.language ? `, ${langName(o.language)} captions${o.burn ? " burned in" : ""}` : ", no captions"}. Started {ago(o.createdAt)}.</p>
-      {o.note && <p className="st-err">{o.note}</p>}
+      {o.note && <p className={o.status === "ready" ? "fine" : "st-err"}>{o.note}</p>}
       {job && job.status === "failed" && job.error && <p className="st-err">{job.error}</p>}
       {running && job && (
         <div className="st-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(job.progress * 100)} aria-label="Render progress"><i style={{ width: `${Math.max(3, Math.round(job.progress * 100))}%` }} /></div>

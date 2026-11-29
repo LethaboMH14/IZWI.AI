@@ -1,0 +1,49 @@
+# Lethabo's list, 29 November 2026
+
+Branch `submit/final-2026-11-29` (pushed; not merged, `main` untouched). Companion report: `docs/REPORT-SIBUSISO-2026-11-29.md`. Screenshots: `docs/qa/2026-11-29/`.
+
+With hours to the deadline, each item was put in one of three groups: **built and demoable now**, **partial** (with an honest label on screen), or **planned**. Nothing below claims a post, a payout, a consent check or a translation quality that did not happen.
+
+## Triage
+
+| # | Ask | Status | What exists, and how it was done or checked |
+|---|---|---|---|
+| 1 | Model routing across Meta and Gemini, full Meta fallback | **Built** | New `providerChain` and `withFallback` in `web/src/server/providers.ts`. Planning and translation try the routed provider, then every other tested provider with that role, **Meta first**. A fallback is never less private than the first choice (a private local model never falls back to one that may log). The plan shows which model answered and which did not. Tests: `web/tests/provider-fallback.test.ts`. **Browser:** a plan request on the local build answered "Ollama (this computer) · llama3.1:8b (after Meta API did not answer)", so the fallback ran live. Meta itself did not answer in that run (reason not investigated: key, budget or network). Gemini was not connected on this test database. The assistant chat still uses its own provider choice |
+| 2 | Face blur when a person consented to voice only | **Built (whole picture), partial (no face detection)** | Found a consent bug first: the rights gate ignored consent scope, so a voice-only yes released a render that showed the person's face. Now `gateFor` reports voice-only people; the render blurs the **whole picture** for them, keeps the audio, and the output note reads "Picture blurred: … agreed to voice only. Whole-frame blur; face-level blur is planned." If consent changes during the render it is discarded. Files: `web/src/server/rights.ts`, `web/src/server/render.ts`, `web/src/server/pipeline.ts`. Test: `web/tests/rights-gate.test.ts`. **Not walked end to end in the browser** (needs a guest consent answer and a render on the worker) |
+| 3 | Flags for inappropriate images, video and words against platform policy | **Partial** | The policy pre-check on Publish (`web/src/lib/platform-policy.ts`) lists the rules to review per platform with sources and dates, and blocks TikTok uploads over 10 minutes. It does **not** classify images, video or words; it says so ("limited pre-check"). Planned: an open-weight image and text classifier, results shown as "needs review", never as cleared |
+| 4 | Publish connections via OAuth: YouTube first, then TikTok, Instagram, Facebook, WhatsApp | **Planned, behind flags** | Settings → Connections guides AI providers. No platform OAuth is built; it needs the team's developer apps (client id and secret, approved scopes). Publish exports files and a manual post sheet; it never posts or claims a post. The Analytics page says no platform is connected |
+| 5 | Earn plus analytics monitoring with suggestions | **Partial** | Earn: licence listing and enquiries work (earlier QA). Analytics: honest empty page, because there is no platform data without item 4. Suggestions from analytics: planned after item 4 |
+| 6 | Multi-file upload of long videos, images and music, organised in the project | **Partial** | One video or audio file per story, up to 2 GiB and 3 hours (`IZWI_MAX_UPLOAD_BYTES`, `IZWI_MAX_SOURCE_SECONDS`), resumable upload. Several files at once, images and music beds: planned (needs new asset kinds in the timeline and render) |
+| 7 | 2D assistant edits: trim, crop, transitions, effects, background | **Partial** | The assistant proposes trims with an effects preview (captions, consent, renders affected) and nothing changes until the creator approves. Renders letterbox onto a blurred background of the same footage. Crop, transitions and effects as assistant actions: planned |
+| 8 | Dubbing and subtitles in local languages, TTS and STT, natural South African voices | **Partial** | STT: whisper.cpp on the device. Subtitles: translation drafts into SA languages that a person approves line by line; nothing renders until approved. Dubbing/TTS: shown in plans as "Planned: no GPU voice service is connected" and gated on the speaker's voice consent. Quality of SA-language translation not evaluated |
+| 9 | A clearer Localise flow that works like Protect | **Partial** | Localise now uses the same two-column card layout as Protect at wide widths, and its "Ask a reviewer" buttons are readable again (contrast fix). A step-by-step Localise flow like Protect's: planned |
+| 10 | Top-tier agentic Spatial Canvas: clip graph and live output while it works | **Partial** | Spatial Canvas shows source → scenes → languages → outputs as a graph with live statuses (Held, Transcribed), the timeline below, and now **Bring back** for dropped scenes (checked in the browser). A live view of the agent working step by step: planned |
+
+## Changes on this branch (both reports)
+
+- Model fallback (above), voice-only blur and the consent-scope fix (above).
+- Home greeting in the chosen language; Home tips, seasonal look and templates visible and styled.
+- Class-name collision between Stories, Settings and stage tabs removed (`sb-` prefix) with a regression test.
+- Wide-screen layouts for Settings and the stage tabs; phone studio gaps; amber primary actions.
+- Contrast: gold buttons, timeline clip names, hero link, React Flow attribution, caption-player words.
+- Tests: voice, env, assistant-store, provider fallback, voice-only gate, CSS scope, greeting.
+
+## Final QA
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | Passed |
+| `npm run lint` | 0 errors, 9 warnings, all in files this branch did not add (unused imports from the merged branches) |
+| `npm test` | 65 files, 489 tests, all passed |
+| `npm run build` | Passed (the existing `env.ts` tracing warning remains). `npm run ci` exit 0. `scripts/verify_handoff.py` PASS; `scripts/financial_model.py` runs |
+| Browser | Stories, Flat Studio, Spatial Canvas, Story Room, Localise, Protect, Publish, Earn, Design stage, Settings (all tabs), Run on, Team, Extensions, Analytics, Trust, Design, Design system, sign-in, password reset, 404: all 200 at 1440 and 375, no sideways scroll, no console errors on the captured routes (owner role only) |
+| Contrast audit | `docs/qa/2026-11-29/contrast-audit.json` |
+
+**Not covered:** admin and member roles were not walked in this pass; flags-off was not rewalked; no hosted deployment; no real Postgres server.
+
+## Not done
+
+- Platform OAuth (YouTube, TikTok, Instagram, Facebook, WhatsApp), analytics data and suggestions: need the team's developer apps.
+- Face-level blur, image and video content classification, dubbing/TTS voices, multi-file and image/music uploads, assistant crop/transitions/effects, step-by-step Localise flow, live agent view on the Spatial Canvas.
+- Voice-only blur not rendered end to end in the browser.
+- Demo video and campaign assets (priority 4): not started here; the "Sonke" brief was not found on this laptop and the voice choice (Gemini TTS or a recorded human voice) is the team's call.
