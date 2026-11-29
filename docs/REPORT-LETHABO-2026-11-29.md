@@ -46,4 +46,16 @@ With hours to the deadline, each item was put in one of three groups: **built an
 - Platform OAuth (YouTube, TikTok, Instagram, Facebook, WhatsApp), analytics data and suggestions: need the team's developer apps.
 - Face-level blur, image and video content classification, dubbing/TTS voices, multi-file and image/music uploads, assistant crop/transitions/effects, step-by-step Localise flow, live agent view on the Spatial Canvas.
 - Voice-only blur not rendered end to end in the browser.
-- Demo video and campaign assets (priority 4): not started here; the "Sonke" brief was not found on this laptop and the voice choice (Gemini TTS or a recorded human voice) is the team's call.
+- The demo follows a script drafted here, not the "Sonke" brief (not found on this laptop). Team to review the wording before submitting.
+
+## Demo video and campaign (priority 4)
+
+| Deliverable | Where | How it was made |
+|---|---|---|
+| 90-second demo, 1920×1080 H.264/AAC, 90.8 s | `izwi-video/out/izwi-ai-demo-90s.mp4` (105 MB) and `izwi-video/out/izwi-ai-demo-90s-small.mp4` (31 MB) on this laptop; not committed | Opens on Team Sonar's own stream (Take 1, their audio: "Sharp chat, Sawubona, Dumelang, we are live"). Takes 1, 3 and 6 were joined and **uploaded into the local build as a real story**: whisper transcribed it, spellings were taught with Teach spelling, a scene was suggested and kept, Meta's model drafted isiZulu captions (left unapproved), a co-host was added with a voice-only consent request (not answered), so Protect shows the render held. Screens were captured from that story at 1920×1080. Voice-over: Gemini TTS (`gemini-2.5-flash-preview-tts`, voice Charon) with the team's Gemini key from the app; each line checked with whisper for stray words. Captions on screen. Closes on Take 6 ("like and subscribe. Bye!") |
+| Three campaign posts, 1080×1350 | `izwi-video/out/campaign-PostStream.png`, `campaign-PostLanguages.png`, `campaign-PostConsent.png`; not committed (they show team members) | Real screens from the same story; copy limited to what the build does |
+| Source | `video/` (script, TTS script, Remotion scenes) | No media committed: the recordings are private |
+
+**Labels in the video:** the end card says the screens are a local build, the isiZulu captions are an unreviewed draft, the voice is synthetic, and posting, analytics and payouts are not shown because they are not built. The blur frames in the Protect scene come from IZWI's renderer (whole-frame blur) run on Take 1.
+
+**Not checked:** the voice-over was checked by transcript, not by a listener; "Sawubona" pronunciation and the accent need a team listen. The "Sonke" guidelines were not applied.

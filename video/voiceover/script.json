@@ -1,0 +1,16 @@
+{
+  "note": "Draft 90-second voice-over for the IZWI AI demo, written 29 Nov 2026 without the Sonke brief (not found on this laptop). Every line describes what the local build does; planned items are said to be planned. Team to review before submission.",
+  "voice": "Gemini TTS, South African English delivery requested in the prompt. The voice is synthetic; the video says so in its end card.",
+  "lines": [
+    { "id": "l01", "scene": "stream", "text": "Sharp chat. Every weekend, South African creators go live, and the best moments disappear when the stream ends." },
+    { "id": "l02", "scene": "stories", "text": "IZWI AI turns one recording into many. Here is our own stream, uploaded as a story." },
+    { "id": "l03", "scene": "studio", "text": "IZWI listens on this computer, writes a timed transcript, and suggests scenes, with a reason for each one." },
+    { "id": "l04", "scene": "agent", "text": "The editing agent proposes a tighter trim. Nothing changes until the creator approves it." },
+    { "id": "l05", "scene": "localise", "text": "Captions go into isiZulu and other South African languages as drafts. A person approves every line before anything renders." },
+    { "id": "l06", "scene": "protect", "text": "Protect keeps a record of who agreed to what. If a guest agrees to their voice only, the picture is blurred in every render." },
+    { "id": "l07", "scene": "publish", "text": "Then render for Reels, Shorts, TikTok or WhatsApp Status. A policy pre-check lists what to review, and the creator posts it themselves." },
+    { "id": "l08", "scene": "spatial", "text": "On the Spatial Canvas, the whole story is one map: the source, its scenes, languages and outputs." },
+    { "id": "l09", "scene": "home", "text": "And it greets you in your language. Sawubona." },
+    { "id": "l10", "scene": "end", "text": "IZWI AI, by Team Sonar. Create, localise, protect, publish, and earn. Your story, in every language." }
+  ]
+}
