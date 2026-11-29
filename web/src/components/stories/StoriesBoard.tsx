@@ -3,6 +3,7 @@
 // for the selected story, and the same actions on right-click and on the ⋯ button (DESIGN-SYSTEM.md §7).
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import {rememberStory} from "@/components/AppShell";
 import { DotsThree, FilmSlate, Globe, Plus } from "@phosphor-icons/react";
 import { Button, ContextMenu, DropdownMenu, StatusPill, type MenuItem } from "@/components/z";
 import { formatDuration } from "@/lib/timecode";
@@ -48,11 +49,12 @@ function Envelope({ peaks }: { peaks: number[] }) {
   );
 }
 
-export function StoriesBoard({ cards, workspace, newStory }: { cards: StoryCard[]; workspace: string; newStory: React.ReactNode }) {
+export function StoriesBoard({ cards, workspace, workspaceId, needStory, newStory }: { cards: StoryCard[]; workspace: string; workspaceId:string; needStory?:boolean; newStory: React.ReactNode }) {
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<string | null>(cards[0]?.id ?? null);
   const [adding, setAdding] = useState(cards.length === 0);
+  const choose=(id:string)=>{setSelected(id);rememberStory(id,workspaceId);};
   const shown = useMemo(() => cards.filter(FILTERS.find((f) => f.id === filter)!.test), [cards, filter]);
   const sel = cards.find((c) => c.id === selected) ?? null;
 
@@ -75,6 +77,7 @@ export function StoriesBoard({ cards, workspace, newStory }: { cards: StoryCard[
           </div>
           <Button variant="primary" onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Plus size={16} aria-hidden="true" />New story</Button>
         </div>
+        {needStory&&<p className="st-nav-note" role="status">Create your first story to open this workspace view.</p>}
         {adding && <div className="st-new">{newStory}</div>}
         {cards.length > 0 && (
           <div className="st-filters" role="tablist" aria-label="Filter stories">
@@ -96,10 +99,10 @@ export function StoriesBoard({ cards, workspace, newStory }: { cards: StoryCard[
                 <article
                   className={`st-card${selected === c.id ? " is-on" : ""}`}
                   aria-current={selected === c.id ? "true" : undefined}
-                  onClick={() => setSelected(c.id)}
+                  onClick={() => choose(c.id)}
                   onDoubleClick={() => router.push(`/app/p/${c.id}`)}
                 >
-                  <button className="st-cover" onClick={() => setSelected(c.id)} aria-label={`Select ${c.title}`}>
+                  <button className="st-cover" onClick={() => choose(c.id)} aria-label={`Select ${c.title}`}>
                     {c.posterId
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={media(c.posterId)} alt="" loading="lazy" />

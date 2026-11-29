@@ -1,16 +1,19 @@
 "use client";
 // Localise: captions in other languages. Every translation is a draft until a person approves each line.
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LANGUAGES, langName } from "@/lib/languages";
-import { clock, ago } from "@/lib/format";
+import { clock, media } from "@/lib/format";
 import { api } from "@/lib/api";
+
 import type { TabProps } from "./types";
 import { Err, Pill, ShareLink, dateOf, useAct } from "./parts";
+import { filterLanguages } from "./localise-language";
+import "./localise-tab.css";
 
 type Line = { id: string; idx: number; startMs: number; endMs: number; text: string; status: string; flag: string | null; edited: boolean; source?: string | null };
 
-function LineRow({ line, act, busy }: { line: Line; act: ReturnType<typeof useAct>["act"]; busy: string | null }) {
+function LineRow({ line, act, busy, active, onSeek, canSeek }: { line: Line; act: ReturnType<typeof useAct>["act"]; busy: string | null; active: boolean; onSeek: (ms:number)=>void; canSeek:boolean }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(line.text);
   const ok = line.status === "approved";
@@ -19,8 +22,8 @@ function LineRow({ line, act, busy }: { line: Line; act: ReturnType<typeof useAc
     if (r) setEditing(false);
   };
   return (
-    <li className={`st-line${ok ? " ok" : ""}`}>
-      <span className="mono">{clock(line.startMs)}</span>
+    <li className={`st-line${ok ? " ok" : ""}${active ? " lc-current" : ""}`}>
+      <button type="button" className="lc-time mono" aria-label={`Seek to caption at ${clock(line.startMs)}`} aria-current={active ? "true" : undefined} disabled={!canSeek} onClick={()=>onSeek(line.startMs)}>{clock(line.startMs)}</button>
       <div style={{ minWidth: 0 }}>
         {line.source && <p className="st-meta" lang="und">{line.source}</p>}
         {editing ? (
@@ -64,37 +67,43 @@ export function LocaliseTab({ state, refresh }: TabProps) {
   const [share, setShare] = useState<{ url: string; message: string } | null>(null);
   const [leftMsg, setLeftMsg] = useState<string | null>(null);
   const [started, setStarted] = useState<string | null>(null);
+  const [languageQuery, setLanguageQuery] = useState("");
+  const player = useRef<HTMLMediaElement|null>(null);
+  const [positionMs,setPositionMs]=useState(0);
+  const syncTime=(e:React.SyntheticEvent<HTMLMediaElement>)=>setPositionMs(Math.round(e.currentTarget.currentTime*1000));
+  const seek=(ms:number)=>{const el=player.current;if(!el||el.readyState===0)return;el.currentTime=ms/1000;setPositionMs(ms);};
 
   const have = new Set(state.tracks.map((t) => t.language));
-  const regions = useMemo(() => {
-    const m = new Map<string, typeof LANGUAGES>();
-    for (const l of LANGUAGES) m.set(l.region, [...(m.get(l.region) ?? []), l]);
-    return [...m.entries()];
-  }, []);
+  const filteredLanguages = useMemo(() => filterLanguages(LANGUAGES, languageQuery), [languageQuery]);
   const translating = state.jobs.filter((j) => j.type === "translate" && (j.status === "queued" || j.status === "running"));
   const sel = state.tracks.find((t) => t.id === selected) ?? source;
   const reviewLinks = state.links.filter((l) => l.purpose === "review");
-  const [lines, setLines] = useState<Line[]>([]);
-  const [linesErr, setLinesErr] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<{key:string;lines:Line[];error:string|null}|null>(null);
+
   const selId = (state.tracks.find((t) => t.id === selected) ?? source)?.id ?? null;
   const selStamp = state.tracks.find((t) => t.id === selId);
   const stamp = selStamp ? `${selStamp.updated_at}:${selStamp.approved}:${selStamp.lines}` : "";
+  const loadKey = selId+":"+stamp;
+  const linesLoading = loaded?.key !== loadKey;
+  const lines = linesLoading ? [] : loaded.lines;
+  const linesErr = linesLoading ? null : loaded.error;
   useEffect(() => {
     if (!selId) return;
     let live = true;
     api<{ lines: Line[] }>(`/api/items/track/${selId}`)
-      .then((r) => { if (live) { setLines(r.lines); setLinesErr(null); } })
-      .catch((e: Error) => { if (live) setLinesErr(e.message); });
+      .then((r) => { if (live) setLoaded({key:loadKey,lines:r.lines,error:null}); })
+      .catch((e: Error) => { if (live) setLoaded({key:loadKey,lines:[],error:e.message}); });
     return () => { live = false; };
-  }, [selId, stamp]);
+  }, [selId, loadKey]);
+  const activeLine = lines.find(l=>l.startMs<=positionMs&&positionMs<l.endMs);
   const needsProvider = error?.status === 409 && /translation provider/i.test(error.message);
 
   if (!source) {
     return (
-      <div className="st">
+      <div className="st lc-tab">
         <div className="st-empty">
           <b>No captions yet</b>
-          <p>Captions appear after Listening finishes. Once the recording has a transcript you can check it here and ask for other languages.</p>
+          <p>Captions appear after Listening finishes. If your recording has no speech, there may be no caption track to review.</p><div className="st-row"><Link className="btn btn-sm" href={`/app/p/${encodeURIComponent(state.project.id)}`}>Return to Studio</Link><Link className="btn btn-sm btn-quiet" href="/app/engine">Processing settings</Link></div>
         </div>
       </div>
     );
@@ -118,7 +127,7 @@ export function LocaliseTab({ state, refresh }: TabProps) {
   };
 
   return (
-    <div className="st">
+    <div className="st lc-tab">
       <section className="st-card" aria-labelledby="lc-tracks">
         <div className="st-head"><h2 id="lc-tracks">Caption tracks</h2><span className="st-meta">Spoken language: {langName(source.language)}</span></div>
         <ul className="st-list">
@@ -131,7 +140,7 @@ export function LocaliseTab({ state, refresh }: TabProps) {
                   <span className="st-row"><span className="st-meta">{t.kind === "source" ? "Source transcript" : "Translation"}</span><Pill status={t.status} /></span>
                 </div>
                 <div className="st-bar" role="progressbar" aria-valuemin={0} aria-valuemax={t.lines} aria-valuenow={t.approved} aria-label={`${t.approved} of ${t.lines} lines approved`}><i style={{ width: `${pct}%` }} /></div>
-                <p>{t.approved} of {t.lines} lines approved{t.flagged ? `, ${t.flagged} flagged` : ""}. Made by {t.engine}. Updated {ago(t.updated_at)}.</p>
+                <p>{t.approved} of {t.lines} lines approved{t.flagged ? `, ${t.flagged} flagged` : ""}. Made by {t.engine}. Updated {dateOf(t.updated_at)}.</p>
                 <div className="st-row">
                   <button type="button" className={`btn btn-sm${sel?.id === t.id ? "" : " btn-quiet"}`} aria-pressed={sel?.id === t.id} onClick={() => setSelected(t.id)}>{sel?.id === t.id ? "Reviewing" : "Review"}</button>
                   <button type="button" className="btn btn-sm btn-gold" disabled={busy === "link"} onClick={() => askReviewer(t.id)}>Ask a reviewer</button>
@@ -146,22 +155,15 @@ export function LocaliseTab({ state, refresh }: TabProps) {
       <section className="st-card" aria-labelledby="lc-add">
         <h2 id="lc-add">Add a language</h2>
         <p className="fine">A translation is always a draft. No caption is used in a render until a person has approved every line. Listed means an open model names the language; it does not mean IZWI has tested its quality.</p>
-        {regions.map(([region, langs]) => (
-          <div key={region} role="group" aria-label={region} style={{ display: "grid", gap: "0.4rem" }}>
-            <span className="st-meta"><b>{region}</b></span>
-            <div className="st-lang">
-              {langs.map((l) => {
-                const done = have.has(l.code);
-                return (
-                  <button key={l.code} type="button" disabled={done} aria-pressed={picked === l.code} className={picked === l.code ? "on" : ""} onClick={() => setPicked(l.code)}>
-                    <b>{l.name}</b>
-                    <small>{done ? "Already have captions" : `${l.whisper ? "Whisper lists it" : "Not on Whisper's list"} · ${l.madlad ? "MADLAD lists it" : "Not on MADLAD's list"} · not evaluated`}</small>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+        <label className="lc-search-label" htmlFor="lc-language-search">Search languages</label>
+        <input id="lc-language-search" className="st-in lc-search" type="search" autoComplete="off" placeholder="Type a language or code" value={languageQuery} onChange={(e) => setLanguageQuery(e.target.value)} />
+        <div className="lc-language-results" role="group" aria-label="Available languages">
+          {filteredLanguages.length ? filteredLanguages.slice(0, 8).map((l) => {
+            const done = have.has(l.code);
+            return <button key={l.code} type="button" disabled={done} aria-pressed={picked === l.code} className={picked === l.code ? "on" : ""} onClick={() => setPicked(l.code)}><b>{l.name}</b><small>{done ? "Already have captions" : `${l.region} · ${l.code} · ${l.whisper ? "Whisper lists it" : "Not on Whisper's list"} · ${l.madlad ? "MADLAD lists it" : "Not on MADLAD's list"} · not evaluated`}</small></button>;
+          }) : <p className="fine">No languages match. Try another spelling.</p>}
+        </div>
+        <p className="lc-readiness" role="status">Translation provider: {needsProvider ? "not ready — add a supported provider in Run on" : "checked when you start a translation"}. A draft appears only after the provider accepts the request.</p>
         <div className="st-row">
           <button type="button" className="btn" disabled={!picked || busy === "translate"} onClick={translate}>{picked ? `Translate to ${langName(picked)}` : "Choose a language"}</button>
         </div>
@@ -181,14 +183,19 @@ export function LocaliseTab({ state, refresh }: TabProps) {
         <section className="st-card" aria-labelledby="lc-rev">
           <div className="st-head">
             <h2 id="lc-rev">Review {langName(sel.language)}</h2>
-            <button type="button" className="btn btn-sm" disabled={busy === "all"} onClick={approveAll}>Approve all clean lines</button>
+            <button type="button" className="btn btn-sm" disabled={busy === "all" || linesLoading || !!linesErr || !lines.length} onClick={approveAll}>Approve all clean lines</button>
           </div>
+          {state.source && <div className="lc-media">
+            <b>Source recording</b><span className="st-meta">{state.source.filename}</span>
+            {state.source.mime.startsWith("video/") ? <video ref={node=>{player.current=node;}} onTimeUpdate={syncTime} onSeeked={syncTime} controls playsInline preload="metadata" poster={state.poster ? media(state.poster.id) : undefined} src={media(state.proxy?.id ?? state.source.id)} aria-label={`Source video: ${state.source.filename}`} /> : state.source.mime.startsWith("audio/") ? <audio ref={node=>{player.current=node;}} onTimeUpdate={syncTime} onSeeked={syncTime} controls preload="metadata" src={media(state.source.id)} aria-label={`Source audio: ${state.source.filename}`} /> : <p className="fine">Preview is not available for this file type.</p>}
+          </div>}
+          {state.source && <div className="lc-caption-monitor"><span>Caption preview</span><p>{activeLine?.text??"Select a timecode or play the recording."}</p></div>}
           {leftMsg && <p className="st-ok">{leftMsg}</p>}
-          {linesErr ? <p className="st-err" role="alert">{linesErr}</p> : lines.length === 0 ? (
+          {linesLoading ? <p className="st-note" role="status">Loading caption lines...</p> : linesErr ? <p className="st-err" role="alert">{linesErr}</p> : lines.length === 0 ? (
             <div className="st-empty"><b>No lines yet</b><p>This track has no lines.</p></div>
           ) : (
             <ul className="st-list" style={{ gap: 0 }}>
-              {lines.map((l) => <LineRow key={l.id} line={l} act={act} busy={busy} />)}
+              {lines.map((l) => <LineRow key={l.id} line={l} act={act} busy={busy} active={activeLine?.id===l.id} onSeek={seek} canSeek={!!state.source} />)}
             </ul>
           )}
           <Err error={needsProvider ? null : error} />
@@ -209,7 +216,7 @@ export function LocaliseTab({ state, refresh }: TabProps) {
                     <b>{l.label || (t ? `${langName(t.language)} captions` : "Review")}</b>
                     <button type="button" className="btn btn-sm btn-danger" disabled={busy === "rv" + l.id} onClick={() => act("rv" + l.id, "DELETE", `/api/items/link/${l.id}`)}>Revoke</button>
                   </div>
-                  <p>Opened {l.opens} {l.opens === 1 ? "time" : "times"}{l.last_opened_at ? `, last ${ago(l.last_opened_at)}` : ""}. Expires {dateOf(l.expires_at)}.</p>
+                  <p>Opened {l.opens} {l.opens === 1 ? "time" : "times"}{l.last_opened_at ? `, last ${dateOf(l.last_opened_at)}` : ""}. Expires {dateOf(l.expires_at)}.</p>
                 </li>
               );
             })}

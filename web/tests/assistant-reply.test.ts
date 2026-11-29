@@ -7,7 +7,7 @@ let draftText: DraftText;
 
 // The route module pulls in the AI SDK and the database, so the first import is slow on a laptop.
 beforeAll(async () => {
-  ({ draftText } = await import("../src/app/api/projects/[id]/assistant/route"));
+  ({ draftText } = await import("../src/server/assistant-stream"));
 }, 60_000);
 
 // Found in the browser walkthrough: a small local model answered with only a draftTitles tool call, so the

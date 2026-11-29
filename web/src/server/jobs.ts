@@ -3,8 +3,9 @@
 // Idempotency keys make "run this again" safe: the same key returns the existing job instead of a duplicate.
 import { all, newId, now, one, parse, run, tx } from "./db";
 import { gateFor } from "./rights";
+import { readSequence,sourceMatches,bounds } from "./sequence";
 
-export type JobType = "probe" | "proxy" | "transcribe" | "voice_transcribe" | "suggest_clips" | "translate" | "publish" | "render" | "package";
+export type JobType = "assemble" | "probe" | "proxy" | "transcribe" | "voice_transcribe" | "suggest_clips" | "translate" | "publish" | "render" | "package";
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled" | "blocked";
 export type JobRow = {
   id: string; workspace_id: string; project_id: string | null; type: JobType; status: JobStatus;
@@ -126,6 +127,15 @@ export function deferWhisperJob(id: string, workerId: string, delayMs = 2000) {
 }
 
 function queueRenderOutput(job: JobRow): boolean {
+  const input=parse<{outputId?:string;sequence?:unknown}>(job.input,{});
+  if(input.sequence!==undefined){
+    const seq=readSequence(input.sequence);
+    const out=one<{id:string;project_id:string}>(`SELECT id,project_id FROM output WHERE id=? AND job_id=? AND workspace_id=? AND clip_id IS NULL AND status IN ('queued','failed','blocked')`,input.outputId??"",job.id,job.workspace_id);
+    if(!seq||!out||!sourceMatches(seq,job.workspace_id,out.project_id))return false;
+    const b=bounds(seq);
+    if(!gateFor(out.project_id,b.startMs,b.endMs).ok)return false;
+    run(`UPDATE output SET status='queued',note=NULL,updated_at=? WHERE id=?`,now(),out.id);return true;
+  }
   const outputId = parse<{ outputId?: string }>(job.input, {}).outputId;
   if (!outputId) return false;
   const output = one<{ id: string; project_id: string; start_ms: number; end_ms: number }>(

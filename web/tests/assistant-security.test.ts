@@ -394,11 +394,15 @@ describe("fallback: a provider failure never switches class", () => {
 describe("limits", () => {
   it("rate-limits the 11th request in a minute with 429 and Retry-After", async () => {
     const fx = fixture();
-    for (let i = 0; i < 10; i++) expect((await send(fx)).status).toBe(200);
-    const r = await send(fx);
-    expect(r.status).toBe(429);
-    expect(Number(r.headers.get("Retry-After"))).toBeGreaterThan(0);
-    expect(chatCalls(mockA)).toHaveLength(10);
+    // Keep all eleven requests in one fixed window, independently of wall-clock timing.
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Math.floor(Date.now() / 60_000) * 60_000 + 1000);
+    try {
+      for (let i = 0; i < 10; i++) expect((await send(fx)).status).toBe(200);
+      const r = await send(fx);
+      expect(r.status).toBe(429);
+      expect(Number(r.headers.get("Retry-After"))).toBeGreaterThan(0);
+      expect(chatCalls(mockA)).toHaveLength(10);
+    } finally { clock.mockRestore(); }
   }, 60_000);
 
   it("answers 429 while a stream is already open, then recovers once it is closed", async () => {
@@ -515,7 +519,8 @@ describe("voice admission", () => {
 describe("budget", () => {
   it("meters actual UTF-8 request bytes and aborts a body above the reserved allowance", async () => {
     const violation = vi.fn();
-    const fetch = route.meteredFetch(() => ({ requestBytes: 5 } as never), async () => new Response("unexpected"), violation);
+    const { meteredFetch } = await import("../src/server/assistant-stream");
+    const fetch = meteredFetch(() => ({ requestBytes: 5 } as never), async () => new Response("unexpected"), violation);
     await expect(fetch("http://127.0.0.1/v1/chat/completions", { method: "POST", body: "ééé" })).rejects.toThrow("reserved byte allowance");
     expect(violation).toHaveBeenCalledOnce();
   });

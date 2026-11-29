@@ -115,3 +115,35 @@
 .device-check > header .btn:not(:disabled) { background: var(--ink); color: var(--ivory); opacity: 1; }
 .device-check > header .btn:not(:disabled):hover { background: var(--amber-deep); }
 @media (max-width: 640px) { .device-check .device-results { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* V3 candidate: functional control-centre hierarchy. Scoped to Run On, Extensions and Team.
+   Preserve existing tokens, semantic states, focus treatments and responsive table behavior. */
+.st-page { max-width: 76rem; padding-bottom: 2rem; }
+.st-page > header { margin: 8px 0 24px; }
+.st-page h1 { font: 600 24px/1.25 var(--text); letter-spacing: -0.025em; }
+.st-page h1 em { font: inherit; color: inherit; }
+.st-page .lede { font: 400 14px/1.55 var(--text); max-width: 68ch; margin-top: 8px; }
+.st-page .st-sec { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; box-shadow: none; }
+.st-page .st-sec > header { gap: 12px; margin-bottom: 16px; }
+.st-page .st-sec h2 { font: 600 18px/1.35 var(--text); letter-spacing: -0.015em; }
+.st-page .st-sec h3, .st-page .st-card h3 { font: 600 15px/1.4 var(--text); }
+.st-page .st-sec header p, .st-page .st-note { font-size: 14px; line-height: 1.5; }
+.st-page .st-note { padding: 12px; border-radius: 6px; }
+.st-page .st-grid { gap: 8px; }
+.st-page .st-grid > div { padding: 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--ivory); animation: none; min-width: 0; }
+.st-page .st-grid dt, .st-page .st-card dt { font-size: 12px; }
+.st-page .st-grid dd, .st-page .st-card dd { font: 500 14px/1.45 var(--text); overflow-wrap: anywhere; }
+.st-page .st-grid dd.mono, .st-page .st-card dd.mono { font: 500 12px/1.5 var(--mono); }
+.st-page .st-card { padding: 12px; gap: 8px; border-width: 1px; border-radius: 6px; animation: none; }
+.st-page .st-usage td, .st-page .st-ext td, .st-page .st-ext tbody th, .st-page .st-people li, .st-page .st-invite { border-top-style: solid; }
+.st-page .st-ext tbody th, .st-page .st-people b { font: 600 14px/1.45 var(--text); }
+.st-page .btn, .st-page .st-presets button, .st-page .st-roles label { border-radius: 6px; }
+.st-page .st-presets button:hover { transform: none; }
+.st-page .st-form .field input, .st-page .st-form .field select, .st-page .st-team-form .field input, .st-page .st-team-form .field select { min-height: 44px; border-radius: 6px; }
+.st-page .st-card dd, .st-page .st-sec code, .st-page .st-link { word-break: normal; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .st-page { padding-bottom: 4rem; }
+  .st-page .st-sec { padding: 12px; }
+  .st-page .btn { min-height: 44px; }
+  .st-page .st-ext td, .st-page .st-ext tbody th { border: 0; }
+}

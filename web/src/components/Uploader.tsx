@@ -50,7 +50,7 @@ export function NextSteps() {
 }
 
 // `file` starts that file at once (used when the person already dropped it); `showNext` hides the "what happens next" list.
-export function Uploader({ projectId, onDone, hint, file: initialFile, showNext = true }: { projectId: string; onDone?: (assetName: string) => void; hint?: string; file?: File; showNext?: boolean }) {
+export function Uploader({ projectId, onDone, hint, file: initialFile, showNext = true, batchIndex, batchTotal }: { batchIndex?:number; batchTotal?:number; projectId: string; onDone?: (assetName: string) => void; hint?: string; file?: File; showNext?: boolean }) {
   const [phase, setPhase] = useState<Phase>(initialFile ? "uploading" : "idle");
   const [file, setFile] = useState<File | null>(initialFile ?? null);
   const [sent, setSent] = useState(0);
@@ -90,9 +90,9 @@ export function Uploader({ projectId, onDone, hint, file: initialFile, showNext 
       endpoint: "/api/upload",
       chunkSize: 8 * MB,
       retryDelays: [0, 3000, 10000, 30000],
-      metadata: { projectId, filename: f.name, filetype: f.type || "application/octet-stream" },
+      metadata: { projectId, filename: f.name, filetype: f.type || "application/octet-stream", ...(batchIndex!==undefined?{batchIndex:String(batchIndex),batchTotal:String(batchTotal)}:{}) },
       // The default fingerprint is the file; add the story so the same file in two stories never shares an upload.
-      fingerprint: async (file, options) => `${await tus.defaultOptions.fingerprint(file, options)}::${projectId}`,
+      fingerprint: async (file, options) => `${await tus.defaultOptions.fingerprint(file, options)}::${projectId}::${batchIndex??"single"}`,
       removeFingerprintOnSuccess: true,
       onProgress: (b, t) => {
         if (resumedFlag.current) { resumedFlag.current = false; if (b > 0) setResumedAt(b); }
@@ -124,7 +124,7 @@ export function Uploader({ projectId, onDone, hint, file: initialFile, showNext 
     if (offline) { go("waiting"); return; }
     go("uploading");
     u.start();
-  }, [projectId, go]);
+  }, [projectId, go, batchIndex,batchTotal]);
 
   useEffect(() => {
     let live = true;
@@ -176,7 +176,7 @@ export function Uploader({ projectId, onDone, hint, file: initialFile, showNext 
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.current?.click(); } }}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }}
           onDragLeave={() => setOver(false)}
-          onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) void begin(f); }}
+          onDrop={(e) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length > 1) { setFail({ message: "Only one recording can be imported here. No files were uploaded.", retry: false }); go("error"); return; } const f = e.dataTransfer.files[0]; if (f) void begin(f); }}
         >
           <UploadSimple />
           <b>Drop a video or audio file</b>
@@ -186,6 +186,7 @@ export function Uploader({ projectId, onDone, hint, file: initialFile, showNext 
       )}
       <input ref={input} type="file" accept="video/*,audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void begin(f); }} />
 
+      {phase === "error" && !file && fail && <p className="up-note err" role="alert">{fail.message}</p>}
       {file && phase !== "idle" && (
         <div className="up-card">
           <div className="up-head">
@@ -223,7 +224,7 @@ export function Uploader({ projectId, onDone, hint, file: initialFile, showNext 
             {phase === "uploading" && <button type="button" className="btn btn-quiet" onClick={pause}><Pause weight="fill" /> Pause</button>}
             {(phase === "paused") && <button type="button" className="btn" onClick={resume}><Play weight="fill" /> Resume</button>}
             {phase === "error" && fail?.retry && <button type="button" className="btn" onClick={retry}><ArrowClockwise weight="bold" /> Try again</button>}
-            {(active || phase === "error") && <button type="button" className="link" onClick={reset}>Choose another file</button>}
+            {batchIndex===undefined && (active || phase === "error") && <button type="button" className="link" onClick={reset}>Choose another file</button>}
           </div>
         </div>
       )}

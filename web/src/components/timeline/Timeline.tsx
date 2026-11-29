@@ -46,9 +46,12 @@ function PlayheadDisplay({ duration, zoom }: { duration: number; zoom?: number }
 
 function CaptionBlock({ caption, kind, zoom }: { caption: Caption; kind: "source" | "translation"; zoom: number }) {
   const current = usePlayhead(({ ms }) => ms >= caption.startMs && ms <= caption.endMs);
+  const [open, setOpen] = useState(false);
   const style = { left: msToPx(caption.startMs, zoom), width: Math.max(16, msToPx(caption.endMs - caption.startMs, zoom)) };
   const state = kind === "source" ? "source" : caption.status === "approved" ? "approved" : "draft";
-  return <div className={`tl-caption is-${state}${current ? " is-current" : ""}`} title={caption.text} style={style}><span>{caption.text}</span></div>;
+  return <button type="button" className={`tl-caption is-${state}${current ? " is-current" : ""}`} aria-label={caption.text} aria-expanded={open} data-open={open || undefined} style={style} onClick={() => setOpen((value) => !value)} onBlur={() => setOpen(false)}>
+    <span>{caption.text}</span><span className="tl-caption-popover" aria-hidden={!open}>{caption.text}</span>
+  </button>;
 }
 
 function Ruler({ duration, zoom, ticks, seek }: {
@@ -304,8 +307,6 @@ export function Timeline({ compact = false, onAskAI }: { compact?: boolean; onAs
   const contentWidth = Math.max(Math.max(0, viewportWidth - LABEL_W), msToPx(duration, zoom));
   const frameTimes = hasVideo && duration > 0 ? stripTimes(duration, Math.min(60, Math.max(1, Math.ceil(duration / 5000)))) : [];
   const ticks = duration > 0 ? Array.from({ length: 6 }, (_, i) => Math.round((duration * i) / 5)) : [0];
-  const block = blockedReason;
-
   return (
     <section className={`tl${compact ? " tl-compact" : ""}`} aria-label="Timeline" ref={timelineRef}
       onPointerEnter={(event) => { if (event.pointerType !== "touch") hovered.current = true; }}
@@ -331,7 +332,7 @@ export function Timeline({ compact = false, onAskAI }: { compact?: boolean; onAs
             <Ruler duration={duration} zoom={zoom} ticks={ticks} seek={(clientX) => { if (duration) playheadStore.getState().seekTo(msAt(clientX)); }} />
           </div>
           {lanes.map((lane) => { // eslint-disable-line react-hooks/refs -- lane content only reads refs in user event handlers
-            const laneHeight = lane.kind === "video" ? Math.max(34, maxRows * (compact ? 23 : 28)) : compact ? 34 : 40;
+            const laneHeight = lane.kind === "video" ? Math.max(34, maxRows * (compact ? 23 : 28)) : lane.kind === "audio" ? (compact ? 42 : 52) : compact ? 34 : 40;
             const cache = lane.trackId ? tracksCache[lane.trackId] : undefined;
             let captions: Caption[] = [];
             if (lane.kind === "source") captions = project.lines as Caption[];
@@ -374,7 +375,7 @@ export function Timeline({ compact = false, onAskAI }: { compact?: boolean; onAs
                   {audio.map((value, index) => {
                     const x = msToPx(audioOrigin + ((audioStart + index + 0.5) / project.peaks.length) * duration - audioOrigin, zoom);
                     const bucketW = Math.max(1, msToPx(duration / project.peaks.length, zoom));
-                    return <i key={`${audioStart}:${index}`} style={{ left: x, width: Math.min(3, bucketW), height: `${Math.max(2, Math.min(1, Math.max(0, value)) * 28)}px` }} />;
+                    return <i key={`${audioStart}:${index}`} style={{ left: x, width: Math.min(3, bucketW), height: `${Math.max(2, Math.min(1, Math.max(0, value)) * 42)}px` }} />;
                   })}
                 </div>}
                 {(lane.kind === "source" || lane.kind === "translation") && <>

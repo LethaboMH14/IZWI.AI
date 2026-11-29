@@ -8,6 +8,7 @@ import { useLive } from "@/lib/useLive";
 import { ago, bytes } from "@/lib/format";
 import { authClient } from "@/lib/auth-client";
 import "../../settings.css";
+import "./engine.css";
 import { ProviderRouting, ModelList } from "@/components/engine/ProviderRouting";
 
 /* ---------- This device (read in the browser, nothing leaves it) ---------- */
@@ -112,7 +113,7 @@ const unitText = (u: string, t: number) =>
 const yn = (ok: boolean) => <span className={`pill ${ok ? "s-done" : "s-blocked"}`}>{ok ? "Found" : "Missing"}</span>;
 
 function Worker() {
-  const { data, error, loading } = useLive<System>("/api/system", { slowMs: 5000 });
+  const { data, error, loading, refresh } = useLive<System>("/api/system", { slowMs: 5000 });
   return (
     <section className="st-sec" aria-labelledby="wk-h" aria-live="polite">
       <header>
@@ -124,6 +125,7 @@ function Worker() {
       </header>
       {loading && <div className="st-skel" aria-label="Loading" />}
       {error && !data && <p className="st-note bad" role="alert">Could not read the system status. {error.message}</p>}
+      {error && data && <p className="st-note bad" role="status">Status refresh failed. Showing the last response; {error.message} <button className="btn btn-quiet" type="button" onClick={() => void refresh()}>Try again</button></p>}
       {data && (
         <>
           {!data.worker.online && (
@@ -330,6 +332,7 @@ function Keys() {
       </header>
       {loading && <div className="st-skel" aria-label="Loading" />}
       {error && !data && <p className="st-note bad" role="alert">Could not load your providers. {error.message}</p>}
+      {error && data && <p className="st-note bad" role="status">Provider list may be out of date. {error.message} <button className="btn btn-quiet" type="button" onClick={() => void refresh()}>Try again</button></p>}
       {data && (data.length === 0 ? <p className="st-empty">No keys added yet. IZWI works without one; a key adds AI planning and translation.</p> : <ul className="st-list">{data.map((p) => <ProviderCard key={p.id} p={p} onChange={refresh} />)}</ul>)}
       <AddProvider onAdded={refresh} />
     </section>
@@ -399,7 +402,7 @@ function Passkeys() {
 
 export default function Engine() {
   return (
-    <div className="st-page">
+    <div className="st-page engine-page">
       <header>
         <h1>Where the AI <em>runs</em></h1>
         <p className="lede">IZWI works on this computer first. Check what your device can carry, see whether the worker is running, and add your own AI keys if you want more.</p>

@@ -31,14 +31,14 @@ async function caller(req: Request) {
   const s = await auth.api.getSession({ headers: req.headers });
   const ws = (s?.session as { activeOrganizationId?: string | null } | undefined)?.activeOrganizationId;
   if (!s || !ws) return null;
-  const m = one(`SELECT 1 FROM member WHERE organizationId = ? AND userId = ?`, ws, s.user.id);
-  return m ? { userId: s.user.id, workspaceId: ws } : null;
+  const m = one<{role:string}>(`SELECT role FROM member WHERE organizationId = ? AND userId = ?`, ws, s.user.id);
+  return m ? { userId: s.user.id, workspaceId: ws, role:m.role } : null;
 }
 
 const deny = (status_code: number, body: string) => ({ status_code, body });
 
-const g = globalThis as unknown as { __izwiTus?: Server };
-export const tus: Server = (g.__izwiTus ??= new Server({
+const g = globalThis as unknown as { __izwiTusV8?: Server };
+export const tus: Server = (g.__izwiTusV8 ??= new Server({
   path: "/api/upload",
   datastore: new FileStore({ directory: TUS_DIR }),
   maxSize: LIMITS.uploadBytes,
@@ -64,6 +64,14 @@ export const tus: Server = (g.__izwiTus ??= new Server({
     if (!who) throw deny(401, "Sign in to upload.");
     const projectId = upload.metadata?.projectId ?? "";
     const filename = (upload.metadata?.filename ?? "").slice(0, 200);
+    if (!["owner","admin","member"].includes(who.role)) throw deny(403,"Your role cannot upload.");
+    const batch = upload.metadata?.batchIndex !== undefined;
+    if (batch) {
+      const slot=Number(upload.metadata?.batchIndex), total=Number(upload.metadata?.batchTotal);
+      if(!Number.isInteger(slot)||!Number.isInteger(total)||total<2||total>12||slot<0||slot>=total)throw deny(400,"Invalid batch order.");
+      if(!/\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(filename))throw deny(415,"Choose video recordings for a batch.");
+      if(one(`SELECT 1 FROM asset WHERE project_id=? AND workspace_id=? AND kind='source'`,projectId,who.workspaceId))throw deny(409,"The project already has a source.");
+    }
     try {
       hit(`upload:${who.workspaceId}:${who.userId}`, LIMIT.uploadCreate.max, LIMIT.uploadCreate.windowMs);
     } catch (e) {
@@ -96,6 +104,20 @@ export const tus: Server = (g.__izwiTus ??= new Server({
       audit({ workspaceId: s.workspace_id, userId: s.user_id, actor: "user", action: "upload.refused", target: s.project_id, meta: { reason: "content does not match its extension" } });
       throw deny(415, "This file's contents are not the audio or video its name says. Export it again from your editor and upload that.");
     }
+    if(upload.metadata?.batchIndex !== undefined){
+      const slot=Number(upload.metadata.batchIndex),total=Number(upload.metadata.batchTotal);
+      if(!Number.isInteger(slot)||!Number.isInteger(total)||total<2||total>12||slot<0||slot>=total||!type.mime.startsWith("video/")){drop();throw deny(400,"Invalid video batch.");}
+      if(one(`SELECT 1 FROM asset WHERE project_id=? AND kind='source'`,s.project_id)||one(`SELECT 1 FROM job WHERE project_id=? AND type='assemble' AND status IN ('queued','running','succeeded')`,s.project_id)){drop();throw deny(409,"This batch is already being assembled.");}
+      if(one(`SELECT 1 FROM batch_take WHERE project_id=? AND slot=?`,s.project_id,slot)){drop();throw deny(409,"This recording position is already uploaded.");}
+      const used=one<{bytes:number}>(`SELECT COALESCE(SUM(bytes),0) bytes FROM batch_take WHERE project_id=?`,s.project_id)?.bytes??0;
+      if(used+(upload.size??0)>LIMITS.uploadBytes){drop();throw deny(413,"Combined recordings exceed the upload limit.");}
+      const key=storageKey(s.workspace_id,s.project_id,`take-${newId("ast")}.${type.ext}`);
+      ensureDirFor(absPath(key));renameSync(tmp,absPath(key));rmSync(`${tmp}.json`,{force:true});
+      try{run(`INSERT INTO batch_take(workspace_id,project_id,slot,total,filename,storage_key,bytes) VALUES(?,?,?,?,?,?,?)`,s.workspace_id,s.project_id,slot,total,s.filename,key,upload.size??0);}catch(e){rmSync(absPath(key),{force:true});throw e;}
+      audit({workspaceId:s.workspace_id,userId:s.user_id,actor:"user",action:"upload.finished",target:s.project_id,meta:{bytes:upload.size,batchSlot:slot}});
+      return {};
+    }
+    if(one(`SELECT 1 FROM batch_take WHERE project_id=?`,s.project_id)){drop();throw deny(409,"Finish the ordered batch before uploading another recording.");}
     const assetId = newId("ast");
     const key = storageKey(s.workspace_id, s.project_id, `source-${assetId}.${type.ext}`);
     ensureDirFor(absPath(key));

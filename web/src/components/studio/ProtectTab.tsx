@@ -1,12 +1,13 @@
 "use client";
 // Protect: the creator's declaration and each person's consent. A render is held until both are in place.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { renderSVG } from "uqr";
-import { clock, ago } from "@/lib/format";
+import { clock, ago, media } from "@/lib/format";
 import { CONSENT_SCOPES, consentScope, type ConsentScopeId } from "@/lib/consent-scope";
 import type { TabProps } from "./types";
 import { Err, Pill, ShareLink, dateOf, useAct } from "./parts";
 import "@/app/consent-qr.css";
+import "./protect-tab.css";
 
 const STATEMENT =
   "I made this recording or have permission to use everything in it, including music, footage and voices. This is my statement; IZWI does not verify ownership.";
@@ -73,7 +74,7 @@ function PersonCard({ person, projectId, links, act, busy }: { person: TabProps[
     if (r?.url) { setShare({ url: r.url, message: r.message }); setRenew(false); }
   };
   return (
-    <li className="st-item" style={{ ["--sc" as string]: status === "granted" ? "var(--moss)" : status === "not asked" ? "var(--line)" : "var(--clay)" }}>
+    <li id={`pr-person-${person.id}`} className="st-item pr-person" style={{ ["--sc" as string]: status === "granted" ? "var(--moss)" : status === "not asked" ? "var(--line)" : "var(--clay)" }}>
       <div className="st-head">
         <b>{person.name}</b>
         <Pill status={status} />
@@ -136,6 +137,7 @@ export function ProtectTab({ state, refresh }: TabProps) {
   const [whole, setWhole] = useState(true);
   const [ranges, setRanges] = useState("");
   const [formErr, setFormErr] = useState<string | null>(null);
+  const sourcePlayer = useRef<HTMLVideoElement | HTMLAudioElement>(null);
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,11 +153,32 @@ export function ProtectTab({ state, refresh }: TabProps) {
   };
 
   const clips = state.clips.filter((c) => c.status !== "dropped");
+  const heldClips = clips.filter((c) => !c.gate.ok);
+  const clearClips = clips.length - heldClips.length;
+  const requestedPeople = state.people.filter((p) => p.consent?.status === "requested").length;
+  const grantedPeople = state.people.filter((p) => p.consent?.status === "granted").length;
+  const playFrom = (startMs: number) => {
+    const player = sourcePlayer.current;
+    if (!player) return;
+    player.currentTime = startMs / 1000;
+    void player.play().catch(() => {});
+  };
 
   return (
-    <div className="st">
+    <div className="st pr-tab">
+      <section className={`pr-overview${heldClips.length ? " has-held" : " is-clear"}`} aria-labelledby="pr-overview-title" aria-live="polite">
+        <div className="pr-overview-copy">
+          <span className="pr-kicker">Rights check</span>
+          <h2 id="pr-overview-title">{heldClips.length ? `${heldClips.length} ${heldClips.length === 1 ? "clip needs" : "clips need"} attention` : "Recording rights"}</h2>
+          <p>{heldClips.length ? "Resolve the items below before rendering those stretches." : clips.length ? "Every clip shown has the required declaration and consent records." : "Add the people involved and record your declaration before preparing a render."}</p>
+        </div>
+        <div className="pr-counts" aria-label="Rights status counts">
+          <span><b>{clearClips}</b> clear</span><span><b>{heldClips.length}</b> held</span><span><b>{grantedPeople}</b> consented</span>{requestedPeople > 0 && <span><b>{requestedPeople}</b> awaiting reply</span>}
+        </div>
+      </section>
+
       <section className="st-card" aria-labelledby="pr-decl">
-        <h2 id="pr-decl">Your declaration</h2>
+        <div className="pr-section-heading"><h2 id="pr-decl">Your declaration</h2><span className={`pr-declaration-status${state.declaration ? " is-recorded" : ""}`}>{state.declaration ? "Recorded" : "Not recorded"}</span></div>
         {state.declaration ? (
           <>
             <p>{state.declaration.statement}</p>
@@ -172,6 +195,11 @@ export function ProtectTab({ state, refresh }: TabProps) {
           </>
         )}
       </section>
+
+      {state.source && <section className="st-card pr-source" aria-labelledby="pr-source-title">
+        <div className="pr-section-heading"><div><h2 id="pr-source-title">Recording reference</h2><p className="fine">Use the clip controls below to play the original stretch under review.</p></div><span className="pr-file-name">{state.source.filename}</span></div>
+        {state.source.mime.startsWith("video/") ? <video ref={(node) => { sourcePlayer.current = node; }} controls preload="metadata" playsInline src={media(state.source.id)} aria-label={`Source video: ${state.source.filename}`} /> : state.source.mime.startsWith("audio/") ? <audio ref={(node) => { sourcePlayer.current = node; }} controls preload="metadata" src={media(state.source.id)} aria-label={`Source audio: ${state.source.filename}`} /> : <p className="st-empty">This file type cannot be previewed here. Clip timecodes still identify the recorded stretches.</p>}
+      </section>}
 
       <section className="st-card" aria-labelledby="pr-people">
         <h2 id="pr-people">People in this recording</h2>
@@ -201,24 +229,23 @@ export function ProtectTab({ state, refresh }: TabProps) {
       </section>
 
       <section className="st-card" aria-labelledby="pr-held">
-        <h2 id="pr-held">What is held and why</h2>
+        <div className="pr-section-heading"><div><h2 id="pr-held">Clip rights check</h2><p className="fine">Consent applies only to the stretches where each person appears.</p></div><span className={`pr-total${heldClips.length ? " is-held" : ""}`}>{clips.length} {clips.length === 1 ? "clip" : "clips"}</span></div>
         {clips.length === 0 ? (
-          <p className="fine">No clips yet. When you have clips, each one shows here with whether it can be rendered.</p>
+          <div className="st-empty"><b>No clips to check yet</b><p>Kept clips will appear here with their time range and the specific declaration or consent still needed.</p></div>
         ) : (
           <ul className="st-list">
             {clips.map((c) => {
               const g = c.gate;
               return (
-                <li key={c.id} className="st-item" style={{ ["--sc" as string]: g.ok ? "var(--moss)" : "var(--clay)" }}>
-                  <div className="st-head"><b>{c.title}</b><span className="mono st-meta">{clock(c.startMs)}-{clock(c.endMs)}</span></div>
-                  <p>
-                    {g.ok
-                      ? "Clear to render. Your declaration is recorded and everyone in this stretch has said yes."
-                      : !g.declaration
-                        ? "Held: your creator declaration is not recorded yet."
-                        : `Held: waiting on ${g.waiting.map((w) => `${w.name} (${w.status})`).join(", ")}.`}
-                    {!g.ok && !g.declaration && g.waiting.length > 0 && ` Also waiting on ${g.waiting.map((w) => `${w.name} (${w.status})`).join(", ")}.`}
-                  </p>
+                <li key={c.id} className={`st-item pr-clip${g.ok ? " is-clear" : " is-held"}`}>
+                  <div className="pr-clip-main"><div className="st-head"><b>{c.title}</b><Pill status={g.ok ? "granted" : "blocked"} /></div>
+                    <span className="mono pr-time">{clock(c.startMs)} – {clock(c.endMs)}</span>
+                    {g.ok ? <p>Declaration recorded and required consent is granted for this stretch.</p> : <ul className="pr-blockers" aria-label={`What is blocking ${c.title}`}>
+                      {!g.declaration && <li><span>Creator declaration missing</span><button type="button" className="pr-action" onClick={() => document.getElementById("pr-decl")?.scrollIntoView({ behavior: "smooth", block: "center" })}>Go to declaration</button></li>}
+                      {g.waiting.map((w) => <li key={w.personId}><span>{w.name}: {w.status === "not asked" ? "consent not requested" : w.status === "requested" ? "waiting for a reply" : w.status === "declined" ? "consent declined" : w.status === "revoked" ? "consent withdrawn" : `consent status: ${w.status}`}</span><a className="pr-action" href={`#pr-person-${w.personId}`}>Review {w.name}</a></li>)}
+                    </ul>}
+                  </div>
+                  {state.source && <button type="button" className="btn btn-sm btn-quiet pr-play" onClick={() => playFrom(c.startMs)}>Play this stretch <span aria-hidden="true">↗</span></button>}
                 </li>
               );
             })}

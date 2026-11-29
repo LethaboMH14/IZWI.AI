@@ -10,6 +10,10 @@ import { LIMITS, PUBLIC_URL } from "./env";
 import { DECLARATION, consentStatement, gateFor, gateReason } from "./rights";
 import { removeProjectFiles } from "./storage";
 import { isPreset } from "./render";
+import {SequenceSnapshot,bounds,sourceMatches} from "./sequence";
+import {TRANSITION_IDS} from "../lib/sequence-transition";
+import {CAPTION_STYLE_IDS} from "../lib/caption-style";
+import { LOOK_IDS, FRAME_IDS } from "../lib/creative-look";
 import { providerFor } from "./providers";
 import { LANGUAGES, langName } from "../lib/languages";
 import { applyGlossary, lineText, type GlossaryEntry, type Word } from "./captions";
@@ -86,6 +90,9 @@ export const ClipIn = z.object({
 export function createClip(ctx: Ctx, projectId: string, c: { title: string; startMs: number; endMs: number }) {
   const p = projectOf(ctx, projectId);
   if (c.endMs - c.startMs < 1000) fail(400, "A clip must be at least one second long.");
+  const source = one<{ duration_ms: number | null }>(`SELECT duration_ms FROM asset WHERE project_id = ? AND workspace_id = ? AND kind = 'source' ORDER BY created_at DESC LIMIT 1`, p.id, ctx.workspaceId);
+  if (!source?.duration_ms) fail(409, "Wait for the recording to be read before creating a clip.");
+  if (c.endMs > source.duration_ms + 50) fail(400, "The clip ends after the recording does.");
   const id = newId("clp");
   run(`INSERT INTO clip (id, workspace_id, project_id, title, start_ms, end_ms, reason, origin, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'Chosen by you.', 'manual', 'kept', ?, ?)`, id, ctx.workspaceId, p.id, c.title, c.startMs, c.endMs, now(), now());
   touch(p.id);
@@ -110,6 +117,31 @@ export function updateClip(ctx: Ctx, id: string, patch: z.infer<typeof ClipIn>, 
   touch(c.project_id);
 }
 
+export const SceneEditIn = z.discriminatedUnion("operation", [
+  z.object({ operation: z.literal("split"), clipId: z.string(), atMs: z.number().int().min(0), expectVersion: z.number().int().min(0), expectUpdatedAt: z.number().int() }),
+  z.object({ operation: z.literal("duplicate"), clipId: z.string(), expectVersion: z.number().int().min(0), expectUpdatedAt: z.number().int() }),
+]);
+
+// A split is atomic: both source ranges survive, or neither mutation commits.
+export function editScene(ctx: Ctx, projectId: string, input: z.infer<typeof SceneEditIn>) {
+  requireRole(ctx, ["owner", "admin", "member"]);
+  const p = projectOf(ctx, projectId);
+  return tx(() => {
+    const c = one<{id:string; title:string; start_ms:number; end_ms:number; status:string; version:number; updated_at:number}>(`SELECT * FROM clip WHERE id=? AND project_id=? AND workspace_id=?`, input.clipId,p.id,ctx.workspaceId) ?? fail(404,"Scene not found.");
+    if(c.version!==input.expectVersion || c.updated_at!==input.expectUpdatedAt) fail(409,"This scene changed. Select it again before editing.");
+    if(c.status==="dropped") fail(409,"Restore this scene before editing it.");
+    if(input.operation==="duplicate"){
+      const copy=createClip(ctx,p.id,{title:c.title.slice(0,113)+" (copy)",startMs:c.start_ms,endMs:c.end_ms});
+      audit({workspaceId:ctx.workspaceId,userId:ctx.userId,actor:"user",action:"clip.duplicated",target:copy.id,meta:{sourceClip:c.id}});
+      return {id:copy.id,startMs:c.start_ms};
+    }
+    if(input.atMs-c.start_ms<1000 || c.end_ms-input.atMs<1000) fail(400,"Leave at least one second on each side of the split.");
+    updateClip(ctx,c.id,{title:c.title.slice(0,112)+" (part 1)",endMs:input.atMs,status:"kept",expectUpdatedAt:c.updated_at},p.id);
+    const right=createClip(ctx,p.id,{title:c.title.slice(0,112)+" (part 2)",startMs:input.atMs,endMs:c.end_ms});
+    audit({workspaceId:ctx.workspaceId,userId:ctx.userId,actor:"user",action:"clip.split",target:c.id,meta:{atMs:input.atMs,rightClip:right.id}});
+    return {id:right.id,startMs:input.atMs};
+  });
+}
 type LineCtx = { id: string; track_id: string; idx: number; start_ms: number; end_ms: number; text: string; status: string; project_id: string; kind: string; language: string };
 const lineOf = (ctx: Ctx, id: string) =>
   one<LineCtx>(`SELECT l.*, t.project_id, t.kind, t.language FROM caption_line l JOIN caption_track t ON t.id = l.track_id WHERE l.id = ? AND t.workspace_id = ?`, id, ctx.workspaceId) ?? fail(404, "Not found.");
@@ -271,7 +303,7 @@ export function resolveComment(ctx: Ctx, id: string, resolved: boolean) {
   if (!n) fail(404, "Not found.");
 }
 
-export const OutputIn = z.object({ clipId: z.string(), preset: z.string(), language: z.string().max(5).nullable(), burn: z.boolean().default(true) });
+export const OutputIn = z.object({ clipId: z.string(), preset: z.string(), language: z.string().max(5).nullable(), burn: z.boolean().default(true), look: z.enum(LOOK_IDS).optional(), frame: z.enum(FRAME_IDS).optional(), captionStyle:z.enum(CAPTION_STYLE_IDS).optional() });
 
 export function createOutput(ctx: Ctx, projectId: string, o: z.infer<typeof OutputIn>, idem: string | null) {
   const p = projectOf(ctx, projectId);
@@ -296,12 +328,38 @@ export function createOutput(ctx: Ctx, projectId: string, o: z.infer<typeof Outp
     `INSERT INTO output (id, workspace_id, project_id, clip_id, preset, language, burn, status, note, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     outId, ctx.workspaceId, p.id, clip.id, o.preset, o.language, o.burn ? 1 : 0, gate.ok ? "queued" : "blocked", gate.ok ? null : gateReason(gate), ctx.userId, now(), now(),
   );
-  const job = enqueue({ workspaceId: ctx.workspaceId, projectId: p.id, type: "render", input: { outputId: outId, clip: { startMs: clip.start_ms, endMs: clip.end_ms, version: clip.version } }, idempotencyKey: jobKey ?? `render:${outId}`, createdBy: ctx.userId });
+  const job = enqueue({ workspaceId: ctx.workspaceId, projectId: p.id, type: "render", input: { outputId: outId, clip: { startMs: clip.start_ms, endMs: clip.end_ms, version: clip.version }, look: o.look ?? "original", frame: o.frame ?? "fit", ...(o.language&&o.burn?{captionStyle:o.captionStyle??"auto"}:{}) }, idempotencyKey: jobKey ?? `render:${outId}`, createdBy: ctx.userId });
   run(`UPDATE output SET job_id = ? WHERE id = ?`, job.id, outId);
   if (!gate.ok) run(`UPDATE job SET status = 'blocked', error = ? WHERE id = ? AND status = 'queued'`, gateReason(gate), job.id);
   touch(p.id);
   return { id: outId, blocked: !gate.ok, reason: gate.ok ? null : gateReason(gate) };
   });
+}
+
+export const SequenceIn=z.object({clipIds:z.array(z.string()).min(2).max(12),preset:z.string(),look:z.enum(LOOK_IDS).default("original"),frame:z.enum(FRAME_IDS).default("fit"),transition:z.enum(TRANSITION_IDS).optional()});
+export function createSequenceOutput(ctx:Ctx,projectId:string,o:z.infer<typeof SequenceIn>,idem:string|null){
+ requireRole(ctx,["owner","admin","member"]);
+ const p=projectOf(ctx,projectId);
+ if(!isPreset(o.preset))fail(400,"Unknown format.");
+ return tx(()=>{
+  const key=idem?`sequence:${idem.slice(0,80)}`:null;
+  if(key){const old=one<{input:string}>(`SELECT input FROM job WHERE workspace_id=? AND project_id=? AND idempotency_key=?`,ctx.workspaceId,p.id,`${ctx.workspaceId}:${key}`);if(old){const id=parse<{outputId:string}>(old.input,{outputId:""}).outputId;const row=one<{status:string;note:string|null}>(`SELECT status,note FROM output WHERE id=? AND project_id=?`,id,p.id);if(row)return {id,blocked:row.status==="blocked",reason:row.note};fail(409,"This sequence request was already used.");}}
+  const src=one<{id:string}>(`SELECT id FROM asset WHERE project_id=? AND workspace_id=? AND kind='source' ORDER BY created_at DESC LIMIT 1`,p.id,ctx.workspaceId)??fail(409,"Upload a recording first.");
+  const parts=o.clipIds.map(id=>{
+   const c=one<{id:string;title:string;start_ms:number;end_ms:number}>(`SELECT id,title,start_ms,end_ms FROM clip WHERE id=? AND project_id=? AND workspace_id=? AND status='kept'`,id,p.id,ctx.workspaceId)??fail(404,"Kept scene not found.");
+   return {id:c.id,title:c.title,startMs:c.start_ms,endMs:c.end_ms};
+  });
+  const result=SequenceSnapshot.safeParse({sourceId:src.id,parts,transition:o.transition??"cut"});
+  if(!result.success)fail(400,"Choose 2-12 scenes, up to 120 seconds total.");
+  const sequence=result.data;
+  if(!sourceMatches(sequence,ctx.workspaceId,p.id))fail(409,"The video source is not ready or a scene exceeds its duration.");
+  const b=bounds(sequence),gate=gateFor(p.id,b.startMs,b.endMs),id=newId("out");
+  run(`INSERT INTO output(id,workspace_id,project_id,clip_id,preset,language,burn,status,note,created_by,created_at,updated_at) VALUES(?,?,?,NULL,?,NULL,0,?,?,?,?,?)`,id,ctx.workspaceId,p.id,o.preset,gate.ok?"queued":"blocked",gate.ok?null:gateReason(gate),ctx.userId,now(),now());
+  const j=enqueue({workspaceId:ctx.workspaceId,projectId:p.id,type:"render",input:{outputId:id,sequence,look:o.look,frame:o.frame},idempotencyKey:key??`render:${id}`,createdBy:ctx.userId});
+  run(`UPDATE output SET job_id=? WHERE id=?`,j.id,id);
+  if(!gate.ok)run(`UPDATE job SET status='blocked',error=? WHERE id=? AND status='queued'`,gateReason(gate),j.id);
+  touch(p.id);return {id,blocked:!gate.ok,reason:gate.ok?null:gateReason(gate)};
+ });
 }
 
 export const PostedIn = z.object({ platform: z.string().trim().min(1).max(40), url: z.string().trim().url().max(500).optional() });

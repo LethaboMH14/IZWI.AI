@@ -44,7 +44,7 @@ export function MarketMap() {
           })}
           {pts.map((p) => (
             <g key={p.id} className={"mm-pt" + (added.includes(p.id) ? " on" : "") + (sel === p.id ? " sel" : "")} transform={`translate(${p.xy[0]},${p.xy[1]})`}
-              tabIndex={0} role="button" aria-label={`${p.name}, ${p.langs.length} languages`} onClick={() => setSel(p.id)} onKeyDown={(e) => e.key === "Enter" && setSel(p.id)}>
+              tabIndex={0} role="button" aria-label={`${p.name}, ${p.langs.length} languages`} onClick={() => setSel(p.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(p.id); } }}>
               <circle r="16" className="mm-halo" />
               <circle r="6.5" />
               <text y="-13" textAnchor="middle">{p.city}</text>

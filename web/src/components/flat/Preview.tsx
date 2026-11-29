@@ -109,7 +109,9 @@ export function Preview() {
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [rate, setRate] = useState(1);
-  const [cc, setCc] = useState(true);
+  const hasCaptionLines = useProject((s) => s.state.lines.length > 0);
+  const [ccEnabled, setCcEnabled] = useState(true);
+  const cc = hasCaptionLines && ccEnabled;
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
 
@@ -161,7 +163,7 @@ export function Preview() {
 
   const preparing = useMemo(() => {
     if (proxy) return null;
-    const job = latestJob(jobs, ["proxy", "probe"]);
+    const job = latestJob(jobs, ["proxy", "probe", "assemble"]);
     return { job, failed: isFailed(job), active: isActive(job) };
   }, [proxy, jobs]);
 
@@ -204,7 +206,7 @@ export function Preview() {
 
         {!proxy && (
           <div className="fs-panel" role="status">
-            {!source ? (
+            {!source && preparing?.job?.type!=="assemble" ? (
               <strong>No recording yet</strong>
             ) : preparing?.failed ? (
               <>
@@ -220,10 +222,10 @@ export function Preview() {
               </>
             ) : (
               <>
-                <strong>Preparing preview</strong>
+                <strong>{preparing?.job?.type==="assemble"?"Assembling recordings":"Preparing preview"}</strong>
                 {percentOf(preparing?.job) != null
                   ? <span className="fs-bar" role="progressbar" aria-label="Preparing preview" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentOf(preparing?.job) ?? 0}><i style={{ width: `${percentOf(preparing?.job)}%` }} /></span>
-                  : <span className="fs-muted">Queued</span>}
+                  : <span className="fs-muted">{preparing?.job?.stage??"Queued"}</span>}
                 {percentOf(preparing?.job) != null && <span className="fs-muted fs-mono">{percentOf(preparing?.job)}%</span>}
               </>
             )}
@@ -256,7 +258,7 @@ export function Preview() {
             <DropdownMenu align="end" items={rateItems}
               trigger={<button type="button" className="fs-chipbtn fs-mono" aria-label={`Playback speed ${rate}×`} disabled={!canPlay}>{rate}×</button>} />
           </span>
-          <button type="button" className="fs-chipbtn" aria-pressed={cc} aria-label="Captions" onClick={() => setCc((v) => !v)}>
+          <button type="button" className="fs-chipbtn" aria-pressed={cc} aria-label="Captions" onClick={() => setCcEnabled((v) => !v)}>
             <ClosedCaptioning size={18} weight={cc ? "fill" : "regular"} aria-hidden="true" />
           </button>
           <IconButton tone="shell" size="sm" label="Fullscreen" disabled={!canPlay} disabledReason={reason} icon={<CornersOut size={18} />} onClick={fullscreen} />

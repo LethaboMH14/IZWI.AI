@@ -13,6 +13,8 @@ export type ProvenanceEnvelope = {
   declaration: { id: string; created_at: number; text: string };
   ai_use: { transcription: string; planner: string };
   consent_refs: { consent_id: string; person_label: string; ledger_seq: number; entry_hash: string }[];
+  render_treatment?: { look: string; frame: string; captionStyle?:string };
+  source_ranges?: import("./sequence").Sequence;
   key_id: string;
 };
 export type SignedProvenance = { envelope: ProvenanceEnvelope; signature: string };

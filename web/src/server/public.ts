@@ -9,6 +9,7 @@ import { audit } from "./audit";
 import { appendConsent } from "./ledger";
 import { limit, LIMIT } from "./ratelimit";
 import { refreshTrack } from "./actions";
+import { requeueBlocked } from "./jobs";
 import { langName } from "../lib/languages";
 
 type Link = { id: string; workspace_id: string; project_id: string; purpose: string; target_id: string | null; label: string | null; expires_at: number; revoked_at: number | null };
@@ -120,6 +121,7 @@ export function consentAction(token: string, input: z.infer<typeof ConsentIn>, i
       if (output.job_id) run(`UPDATE job SET status = 'queued', error = NULL, run_after = ? WHERE id = ? AND project_id = ? AND type = 'render' AND status = 'blocked'`, at, output.job_id, l.project_id);
     }
   }
+  if (status === "granted") requeueBlocked(l.project_id,"render");
   if (status === "revoked") {
     // Finished renders that were never posted are held again; anything already posted stays where it is.
     run(`UPDATE output SET status = 'blocked', note = ? WHERE project_id = ? AND status IN ('ready','queued') AND posted_at IS NULL`, `${person.name} withdrew consent. Remove their part or ask again.`, l.project_id);

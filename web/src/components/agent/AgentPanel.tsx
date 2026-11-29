@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat, type UIMessage } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { PaperPlaneRight, Sparkle, Warning } from "@phosphor-icons/react";
+import Link from "next/link";
 import { EmptyState } from "@/components/z";
 import { api } from "@/lib/api";
 import { useAgentAsk } from "@/lib/agent-bus";
@@ -13,6 +14,7 @@ import { agentProposals, type ThreadProposal } from "@/lib/proposals";
 import { useProject } from "@/components/workspace/ProjectProvider";
 import { ProposalCard } from "./ProposalCard";
 import { OutputsConsent } from "./OutputsConsent";
+import { canSendAgentMessage } from "./send-eligibility";
 import "@/app/agent.css";
 
 type ProviderInfo = { label: string; model: string; privacy: string };
@@ -34,6 +36,7 @@ export function AgentPanel({ variant = "panel" }: { variant?: "panel" | "card" }
   const projectId = useProject((s) => s.id);
   const state = useProject((s) => s.state);
   const [data, setData] = useState<Loaded | null>(null);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [live, setLive] = useState("");
   const [pendingClips, setPendingClips] = useState<string[]>([]);
@@ -46,16 +49,18 @@ export function AgentPanel({ variant = "panel" }: { variant?: "panel" | "card" }
   const [session, setSession] = useState({ threadId: undefined as string | undefined, lastText: "" });
 
   const reload = useCallback(async () => {
+    setLoading(true);
     try {
       const d = await api<Loaded>(`/api/projects/${projectId}/assistant`);
       setData(d); setLoadError(null);
       setSession((old) => ({ ...old, threadId: d.thread?.id, lastText: [...(d.thread?.messages ?? [])].reverse().find((m) => m.role === "user")?.text ?? old.lastText }));
     } catch (e) { setLoadError((e as Error).message); }
+    finally { setLoading(false); }
   }, [projectId]);
   useEffect(() => { queueMicrotask(() => { void reload(); }); }, [reload]);
 
   const ready = useMemo(() => (data?.providers ?? []).filter((p) => p.ready), [data]);
-  const chosenProviderId = providerId || ready[0]?.id || "";
+  const chosenProviderId = ready.some((p) => p.id === providerId) ? providerId : ready[0]?.id || "";
   useEffect(() => {
     let alive = true;
     fetch("/api/providers/routes", { credentials: "same-origin" })
@@ -71,10 +76,10 @@ export function AgentPanel({ variant = "panel" }: { variant?: "panel" | "card" }
     prepareSendMessagesRequest: ({ messages }) => {
       const last = messages[messages.length - 1];
       const t = last.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("");
-      return { body: { ...(session.threadId ? { threadId: session.threadId } : {}), providerId: providerId || ready[0]?.id || "", text: t } };
+      return { body: { ...(session.threadId ? { threadId: session.threadId } : {}), providerId: chosenProviderId, text: t } };
     },
     });
-  }, [projectId, providerId, ready, session.threadId]);
+  }, [projectId, chosenProviderId, session.threadId]);
 
   const chat = useChat<UIMessage>({
     transport,
@@ -96,12 +101,12 @@ export function AgentPanel({ variant = "panel" }: { variant?: "panel" | "card" }
 
   const send = useCallback((t: string) => {
     const v = t.trim();
-    if (!v || !(providerId || ready[0]?.id)) return;
+    if (!canSendAgentMessage({ enabled: FLAG_ON, loading, running, providerId: chosenProviderId, providers: ready, text: v })) return;
     setTurnError(null);
     setSession((old) => ({ ...old, lastText: v }));
     setHasLastText(true);
     void chat.sendMessage({ text: v });
-  }, [chat, providerId, ready]);
+  }, [chat, chosenProviderId, ready, loading, running]);
 
   const prefill = useCallback((t: string) => { setText(t); requestAnimationFrame(() => input.current?.focus()); }, []);
   useAgentAsk(prefill);
@@ -128,7 +133,7 @@ export function AgentPanel({ variant = "panel" }: { variant?: "panel" | "card" }
 
   const setPending = useCallback((clipId: string, on: boolean) => setPendingClips((s) => (on ? [...s, clipId] : s.filter((x) => x !== clipId))), []);
   const askAgain = useCallback(() => { if (session.lastText) send(session.lastText); }, [send, session.lastText]);
-  const canSend = FLAG_ON && !running && !!providerId && text.trim().length > 0;
+  const canSend = canSendAgentMessage({ enabled: FLAG_ON, loading, running, providerId: chosenProviderId, providers: ready, text });
   const submit = () => { if (!canSend) return; send(text); setText(""); };
 
   return (
@@ -146,16 +151,35 @@ export function AgentPanel({ variant = "panel" }: { variant?: "panel" | "card" }
           <span className="ag-chip">{chipRedacted} redacted</span>
         </p>
       )}
+      {ready.length > 1 && (
+        <label className="ag-provider">
+          <span>Send with</span>
+          <select aria-label="Assistant provider" value={chosenProviderId} onChange={(e) => setProviderId(e.target.value)} disabled={loading || running}>
+            {ready.map((provider) => <option key={provider.id} value={provider.id}>{provider.label} · {provider.model}</option>)}
+          </select>
+        </label>
+      )}
 
       <div className="ag-body">
         {loadError && <p className="ag-err" role="alert"><Warning weight="fill" aria-hidden="true" /> {loadError}</p>}
+        {loadError && <button type="button" className="ag-retry" onClick={() => void reload()}>Try loading again</button>}
+        {FLAG_ON && loading && !loadError && <p className="ag-state" role="status">Loading your assistant and proposals…</p>}
+        {!FLAG_ON && <section className="ag-state ag-state-disabled" aria-label="Assistant disabled">
+          <strong>Assistant is turned off</strong>
+          <p>The assistant is disabled in this installation. Review provider configuration in Run on; enabling the feature requires an administrator.</p>
+          <Link href="/app/engine" className="ag-settings-link">Open provider settings</Link>
+        </section>}
+        {FLAG_ON && !loading && !loadError && data && ready.length === 0 && <section className="ag-state ag-state-provider" aria-label="No assistant provider">
+          <strong>No assistant provider is ready</strong>
+          <p>Connect or configure a provider before sending a request.</p>
+          <Link href="/app/engine" className="ag-settings-link">Open provider settings</Link>
+        </section>}
         {running && <p className="ag-note" role="status">Answering…</p>}
-        {!running && lastReply && <p className="ag-reply">{lastReply}</p>}
         {turnError && (
           <p className="ag-err" role="alert"><Warning weight="fill" aria-hidden="true" /> {turnError.message}
             {turnError.retryAfter !== undefined ? ` Try again in ${turnError.retryAfter} seconds.` : ""}</p>
         )}
-        {data && shown.length === 0 && (
+        {FLAG_ON && !loading && !loadError && ready.length > 0 && data && shown.length === 0 && (
           <EmptyState
             icon={<Sparkle size={20} weight="fill" />}
             title="No proposals yet"
@@ -172,20 +196,21 @@ export function AgentPanel({ variant = "panel" }: { variant?: "panel" | "card" }
           <ProposalCard key={p.planId} p={p} compact={compact} localPending={pendingClips} setPending={setPending}
              announce={setLive} askAgain={askAgain} canAsk={FLAG_ON && !!chosenProviderId && !running && hasLastText} />
         ))}
+        {!running && lastReply && <details className="ag-history"><summary>Previous reply</summary><p className="ag-reply">{lastReply}</p></details>}
         {!compact && shown.length > 0 && <OutputsConsent />}
       </div>
 
-      {FLAG_ON && (
+      {FLAG_ON && !loading && !loadError && ready.length > 0 &&
         <form className="ag-compose" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <label htmlFor={`ag-in-${variant}`} className="sr-only">Ask the agent</label>
           <textarea id={`ag-in-${variant}`} ref={input} value={text} maxLength={2000} rows={compact ? 1 : 2}
-            placeholder={ready.length === 0 ? "No assistant provider is ready" : "Ask the agent about this scene"}
-            disabled={ready.length === 0}
+            placeholder={!FLAG_ON ? "Assistant is turned off" : ready.length === 0 ? "No assistant provider is ready" : "Ask the agent about this scene"}
+            disabled={!FLAG_ON || loading || !!loadError || ready.length === 0}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
           <button type="submit" className="ag-send" aria-label="Send" disabled={!canSend}><PaperPlaneRight weight="fill" aria-hidden="true" /></button>
         </form>
-      )}
+      }
     </aside>
   );
 }

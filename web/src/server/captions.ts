@@ -1,4 +1,5 @@
 // Caption timing and formats. Pure functions, unit-tested in tests/captions.test.ts.
+import type {CaptionStyle} from "../lib/caption-style";
 export type Word = { w: string; s: number; e: number; p?: number; g?: boolean };
 export type Seg = { startMs: number; endMs: number; text: string; words: Word[] };
 export type CapLine = { startMs: number; endMs: number; text: string; words: Word[] };
@@ -186,7 +187,7 @@ const assTime = (ms: number) => {
 const assEscape = (s: string) => s.replace(/\\/g, "\\\\").replace(/[{}]/g, "");
 
 // Styled captions for burning in. Karaoke mode fills each word in gold as it is spoken (needs word timing).
-export function toASS(lines: CapLine[], o: { width: number; height: number; font: string; karaoke: boolean }) {
+export function toASS(lines: CapLine[], o: { width: number; height: number; font: string; karaoke: boolean; style?: CaptionStyle }) {
   const size = Math.round(Math.min(o.width, o.height) * 0.062);
   const marginV = Math.round(o.height * (o.height > o.width ? 0.14 : 0.08));
   const head = [
@@ -197,9 +198,14 @@ export function toASS(lines: CapLine[], o: { width: number; height: number; font
     `Style: Caption,${o.font},${size},&H001BA2E9,&H00FFFFFF,&H001A1E21,&H64000000,0,0,0,0,100,100,0,0,1,${Math.max(3, Math.round(size / 11))},2,2,${Math.round(o.width * 0.08)},${Math.round(o.width * 0.08)},${marginV},1`,
     "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
   ];
+  const style=o.style??"auto";
   const events = lines.map((l) => {
+    const karaoke=style==="auto"&&o.karaoke&&l.words.length>0;
+    const duration=Math.max(0,l.endMs-l.startMs);
+    const ramp=Math.min(180,Math.floor(duration/3));
+    const motion=style==="pop"&&ramp>0?`\\fscx85\\fscy85\\t(0,${ramp},\\fscx100\\fscy100)`:style==="fade"&&ramp>0?`\\fad(${ramp},${ramp})`:"";
     let text: string;
-    if (o.karaoke && l.words.length) {
+    if (karaoke) {
       const b = breakIndex(l.words, 42);
       const parts: string[] = [];
       let t = l.startMs;
@@ -211,7 +217,7 @@ export function toASS(lines: CapLine[], o: { width: number; height: number; font
       });
       text = parts.join("");
     } else text = assEscape(l.text).replace(/\n/g, "\\N");
-    return `Dialogue: 0,${assTime(l.startMs)},${assTime(l.endMs)},Caption,,0,0,0,,${o.karaoke ? text : `{\\1c&HFFFFFF&}${text}`}`;
+    return `Dialogue: 0,${assTime(l.startMs)},${assTime(l.endMs)},Caption,,0,0,0,,${karaoke ? text : `{\\1c&HFFFFFF&${motion}}${text}`}`;
   });
   return [...head, ...events, ""].join("\n");
 }

@@ -1,0 +1,165 @@
+/* V3.4 Soft geometry — approved sign-in reference, revised sans typography.
+   Brand wordmarks retain their original type. Dense timeline tools retain compact controls.
+   This file is additive: the underlying W2/W3 and W4 styles remain intact. */
+html:root {
+  --display: var(--font-ui), "Segoe UI", system-ui, sans-serif;
+  --serif: var(--display);
+  --z-font-display: var(--z-font-ui);
+  --r-s: 10px; --r-m: 18px; --r-l: 28px;
+  --z-r-panel: 18px; --z-r-card: 14px; --z-r-control: 10px; --z-r-clip: 6px;
+  --z-text-title-l: 24px; --z-text-title-m: 20px; --z-text-title-s: 16px;
+  --z-grain: none;
+  --z-elev-1: 0 2px 12px rgba(31,22,14,.075);
+  --z-elev-2: 0 4px 20px rgba(31,22,14,.12);
+  --z-lit-edge: inset 0 1px 0 rgba(255,255,255,.32);
+  --shadow: 0 2px 12px rgba(33,30,26,.07);
+}
+html .mark, html .z-wordmark-text {font-family:var(--font-fraunces),Georgia,serif}
+html h1,html h2,html h3 {font-family:var(--text);font-style:normal;line-height:1.18;font-variation-settings:normal}
+html h1 em,html h2 em,html h3 em {font:inherit;letter-spacing:inherit;font-style:normal;color:inherit}
+
+/* Entry: preserve the screenshot's capsule buttons, segment and generous input radius. */
+html .auth-form {padding:28px clamp(24px,5vw,76px) 32px;gap:32px}
+html .auth .auth-box {max-width:430px;width:100%;gap:18px;margin:auto 0}
+html .auth h1 {font:650 clamp(32px,4vw,48px)/1.12 var(--text);letter-spacing:-.045em;text-wrap:balance}
+html .auth h1 em {color:var(--amber-deep)}
+html .auth .lede {font-size:16px;line-height:1.55;max-width:42ch}
+html .auth form {gap:14px}
+html .auth .field input {height:52px;border-radius:18px;font-size:16px;border-width:1px}
+html .auth .btn {border-radius:999px;min-height:48px;height:auto;padding-block:12px;font-size:15px}
+html .auth .seg {border-radius:999px}
+html .auth-side {background:#f1dfba;border-radius:28px 0 0 28px;gap:20px}
+html .auth-side .capplayer {transform:none;width:min(280px,70vw,33vh);border-radius:28px;box-shadow:0 18px 36px -20px #6b4b2260}
+html .auth-side > p {font:500 18px/1.35 var(--text);letter-spacing:-.015em;max-width:28ch}
+html .auth-side .capplayer figcaption p {font:650 20px/1.2 var(--text)}
+html .auth .fine {font-size:12px;line-height:1.5}
+html .wstep h1,html .home h1 {font:650 clamp(26px,3.5vw,38px)/1.18 var(--text);letter-spacing:-.035em}
+html .wstep .lede,html .home header p {font-size:16px;line-height:1.55}
+html .newst-h h2 {font-size:26px}
+html .sr-main h2 {font-size:22px}
+html .sr-count b {font-size:28px;line-height:1.2}
+html .invite-box h1 {font-size:clamp(26px,4vw,38px)}
+/* Public site: soft outer silhouettes, capsule actions, restrained inner divisions. */
+html .landing > .nav .btn,html .w4-landing .w4-primary,html .w4-landing .w4-secondary {border-radius:999px;padding-inline:19px}
+html .w4-copy h1 {font:650 clamp(38px,4.5vw,68px)/1.04 var(--text);letter-spacing:-.055em}
+html .w4-copy h1 span {color:#9b6417;font-style:normal}
+html .w4-section h2,html .w4-creative h2,html .w4-site-footer h2 {font:650 clamp(28px,3vw,40px)/1.14 var(--text);letter-spacing:-.04em}
+html .w4-landing .w4-board,html .w4-landing .w4-cinema,html .w4-landing .creative-console {border-radius:24px}
+html .w4-cinema-canvas {border-radius:0}
+html .w4-landing .w4-preview {border-radius:12px}
+html .w4-landing .w4-graph,html .w4-landing .w4-maker,html .w4-landing .w4-market-content {border-radius:20px}
+html .w4-landing .w4-plans article {border-radius:20px}
+html .w4-landing .w4-language-preview .capplayer {border-radius:24px}
+html .w4-landing .w4-language-preview .capplayer figcaption p {font-family:var(--text);font-weight:650}
+html .w4-view-select {background:#ece9e1;padding:4px;border:0;border-radius:999px;width:fit-content;max-width:100%;margin:0 0 12px auto}
+html .w4-view-select button {border:0;border-radius:999px;min-height:36px;padding:8px 14px}
+html .w4-view-select button[aria-pressed=true] {background:#242522;color:#fff}
+html .w4-camera-controls button {border-radius:999px}
+html .w4-stages {gap:4px;border:0;background:#efede6;padding:4px;border-radius:18px}
+html .w4-stages button {border:0;border-radius:13px;padding:9px 10px;min-height:52px}
+html .w4-stages button[aria-pressed=true] {background:#e5d7bd;color:#30271b}
+html .w4-choice button {border-radius:999px}
+html .w4-stage-list {border-top:0;background:#e8e5dc;padding:4px;border-radius:18px;gap:3px}
+html .w4-stage-list button {border:0;border-radius:12px}
+html .w4-stage-list button[aria-pressed=true] {border:0;padding-left:12px;background:#fff;color:#795324}
+html .w4-maker-tabs {padding:5px;gap:3px}
+html .w4-maker-tabs button,html .w4-lang-tabs button {border:0;border-radius:999px;padding:9px 13px}
+html .w4-maker-tabs button[aria-pressed=true],html .w4-lang-tabs button[aria-pressed=true] {background:#242522;color:#fff}
+html .w4-lang-tabs {border:0;gap:4px}
+html .creative-stage {border-radius:22px 0 0 22px}
+html .creative-monitor {border-radius:12px}
+html .creative-tabs,html .creative-compare {padding:4px;gap:3px;border:0;background:#e8e4db;border-radius:16px}
+html .creative-tabs button,html .creative-compare button {border-radius:12px;background:transparent}
+html .creative-tabs button[aria-pressed=true],html .creative-compare button[aria-pressed=true] {background:white;box-shadow:none;color:#795324}
+html .creative-transport button,html .creative-export a {border-radius:999px}
+/* Workspace: retain geometry of media and track controls; soften surrounding panels. */
+html .z-shell {--z-font-display:var(--z-font-ui);--z-ivory-0:#faf8f4;--z-ivory-1:#f6f2eb;--z-ivory-2:#f1ece3;--z-ivory-3:#f0ebe3;--z-ivory-4:#e9e2d7;--z-ivory-line:#dfd9cf;--z-ivory-line-strong:#cfc6b7;--z-ink:#25231f;--z-ink-muted:#625c52;--z-ink-faint:#71695e}
+html .z-shell::before {background:none}
+html .z-shell .fs-h1 {font:650 24px/1.25 var(--text);letter-spacing:-.025em}
+html .z-shell .fs-project,html .z-shell .fs-agent,html .z-shell .fs-timeline,html .z-shell .fs-text {border-radius:18px;box-shadow:0 1px 4px #17130d14}
+html .z-shell .fs-stage {border-radius:14px}
+html .z-shell .z-btn:not(.z-iconbtn) {border-radius:999px}
+html .z-shell .fs-search {border-radius:14px}
+html .z-shell .st-main,html .z-shell .st-detail {border-radius:20px}
+html .z-shell .st-filters {border-radius:999px}
+html .z-shell .st-filter {border-radius:999px}
+html .z-shell .st-card {border-radius:16px}
+html .z-shell .sp-node-face {background:#2b2824;border-radius:15px;box-shadow:0 5px 16px #0005}
+html .z-shell .sp-node.is-held .sp-node-face {background:#382c27}
+html .z-shell .sp-node.is-selected .sp-node-face {box-shadow:0 0 0 1px #efb54b,0 6px 20px #0006}
+html .z-shell .sp-toolbar,html .z-shell .sp-controls,html .z-shell .sp-project-translate {border-radius:16px}
+html .z-shell .sp-toolbar button,html .z-shell .sp-controls button {border-radius:10px}
+html .z-shell .sp-tree h2,html .z-shell .sp-inspector h2 {font:600 16px/1.3 var(--text)}
+html .legacy-stage .stagebody h2,html .legacy-stage h1 {font-size:24px;line-height:1.25}
+html .legacy-stage .st-card {border-radius:18px}
+html .st-page .st-sec {border-radius:20px}
+html .st-page .st-sec .st-card,html .st-page .st-grid > div {border-radius:14px}
+html .st-page .btn {border-radius:999px}
+html .st-page .st-presets button,html .st-page .st-roles label {border-radius:12px}
+html .st-page .st-form .field input,html .st-page .st-form .field select,html .st-page .st-team-form .field input,html .st-page .st-team-form .field select {border-radius:16px}
+@media(max-width:860px){
+ html .auth-form {padding:24px clamp(18px,5vw,36px) 36px;gap:28px}
+ html .auth .auth-box {margin:0 auto}
+ html .w4-view-select {margin-left:0}
+ html .w4-stage-list button[aria-pressed=true]{padding-left:2px}
+}
+@media(max-width:520px){
+ html .w4-copy h1 {font-size:clamp(36px,10vw,48px)}
+ html .w4-landing .w4-primary,html .w4-landing .w4-secondary {padding-inline:12px}
+ html .w4-landing .nav .btn {padding-inline:10px}
+ html .w4-stages {gap:2px;padding:3px;border-radius:14px}
+ html .w4-stages button {padding:6px 2px;min-height:58px;border-radius:10px}
+ html .w4-stage-list button {padding:6px 2px}
+ html .creative-stage {border-radius:20px 20px 0 0}
+ html .w4-landing .w4-board,html .w4-landing .w4-cinema,html .w4-landing .creative-console {border-radius:20px}
+}
+
+/* Motion research typography pass: preserve colour cues, remove decorative italics. */
+html body {font-family:var(--text)}
+html .z-shell {--z-font-display:var(--text)}
+html .tw.l-zu,html .tw.l-mix {font-family:var(--text);font-style:normal;font-size:1em;font-weight:550}
+html .st-quote {font-family:var(--text);font-style:normal}
+html .auth-side > p {font-family:var(--text);font-style:normal}
+html .landing em,html .z-shell em,html .legacy-stage em,html .st-page em {font-family:inherit;font-style:normal;font-weight:inherit;letter-spacing:inherit}
+html .w4-section h2,html .w4-creative h2 {letter-spacing:-.025em;font-weight:600}
+
+/* Live media QA: use the actual available width in stage views. */
+html .z-stagebody > .legacy-stage {background:#f8f6f1;padding:clamp(16px,2.1vw,30px)}
+html .legacy-stage .st {width:100%;max-width:1440px;margin-inline:auto;gap:16px}
+html .legacy-stage .st-card {border:1px solid #e1dcd2;box-shadow:none;padding:clamp(14px,1.7vw,24px);border-radius:22px}
+html .legacy-stage .st h2 {font:600 22px/1.25 var(--text);letter-spacing:-.025em}
+html .legacy-stage .st h3 {font:600 16px/1.35 var(--text)}
+html .legacy-stage .st-lang {grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:9px}
+html .legacy-stage .st-lang button {border-radius:14px;padding:12px}
+html .legacy-stage .st-item {border-radius:16px}
+html .legacy-stage .st-text {font:400 15px/1.55 var(--text)}
+html .legacy-stage .st-presets button {border-radius:16px}
+html .newst .up-drop {border-radius:24px;background:#f8f6f1}
+html .newst-title input {border-radius:18px}
+@media(prefers-reduced-motion:reduce){html .fs .fs-project,html .fs .fs-editor,html .fs .fs-text,html .fs .fs-timeline,html .fs .fs-agent {opacity:1!important;transform:none!important}}
+
+/* Ordered media intake — consistent with the approved sign-in controls. */
+.batch-import{width:100%;max-width:780px;margin-inline:auto;display:grid;gap:16px;padding:20px;border:1px solid #ded8cb;border-radius:24px;background:#fcfaf6;color:#242522}
+.batch-import header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.batch-import h3{font:600 20px/1.25 var(--text);letter-spacing:-.02em}
+.batch-import header p,.batch-note{font:400 14px/1.5 var(--text);color:#625c52}
+.batch-import ol{list-style:none;display:grid;gap:6px}
+.batch-import li{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #e5dfd5;border-radius:14px;background:#fff;min-width:0}
+.batch-file-icon{display:grid;place-items:center;background:#efe6d5;border-radius:10px;min-width:40px;height:40px;color:#795324}
+.batch-index{font:500 12px/1.4 var(--mono);color:#625c52}
+.batch-file-name{flex:1;min-width:0;display:grid;gap:3px}
+.batch-file-name b{font:600 13px/1.4 var(--text);overflow-wrap:anywhere}
+.batch-file-name small{font:400 12px/1.4 var(--text);color:#625c52}
+.batch-order{display:flex;gap:2px}
+.batch-order button{display:grid;place-items:center;min-width:36px;min-height:40px;border-radius:999px;background:#f2eee5}
+.batch-order button:disabled{opacity:.35}
+.batch-import>.btn{justify-self:start;border-radius:999px;min-height:46px}
+@media(max-width:520px){.batch-import{padding:12px}.batch-import li{flex-wrap:wrap}.batch-order{margin-left:auto}.batch-file-icon{min-width:30px;height:30px}}
+
+.fs-take-jump{min-width:0;flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 12px/1.4 var(--text);padding:8px 4px;border-radius:8px}
+.fs-take-jump:hover,.fs-take-jump:focus-visible{background:#ffffff18;color:#f5ce83}
+
+/* Navigation feedback for a workspace with no story yet. */
+.st-nav-note{margin:0 0 12px;padding:12px 16px;border-radius:14px;background:#eee4ce;color:#594522;font:500 14px/1.5 var(--text)}
+.z-rail-item:active,.z-stage:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.z-rail-item:active,.z-stage:active{transform:none}}

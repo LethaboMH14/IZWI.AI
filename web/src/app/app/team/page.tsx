@@ -5,6 +5,7 @@ import { Copy, WhatsappLogo, UserPlus, Check } from "@phosphor-icons/react";
 import { api, ApiError, whatsappLink } from "@/lib/api";
 import { useLive } from "@/lib/useLive";
 import "../../settings.css";
+import "./team.css";
 
 type Team = {
   members: { id: string; role: string; name: string; email: string }[];
@@ -37,7 +38,7 @@ export default function TeamPage() {
     setBusy(true); setErr(""); setMade(null);
     try {
       const r = await api<{ url: string; message: string }>("/api/team", { method: "POST", body: { email: email.trim(), role } });
-      setMade({ ...r, email: email.trim() }); setEmail(""); refresh();
+      setMade({ ...r, email: email.trim() }); setEmail(""); void refresh();
     } catch (x) {
       setErr(x instanceof ApiError && x.status === 403 ? "Only owners and admins can invite people. Ask an owner or admin of this workspace." : x instanceof ApiError ? x.message : (x as Error).message);
     }
@@ -45,14 +46,15 @@ export default function TeamPage() {
   };
 
   return (
-    <div className="st-page">
+    <div className="st-page team-page">
       <header>
         <h1>Your <em>team</em></h1>
         <p className="lede">People who share this workspace. No email is sent: you get an invite link and share it yourself, by WhatsApp or any way you like.</p>
       </header>
 
       {loading && <div className="st-skel" aria-label="Loading" />}
-      {error && !data && <p className="st-note bad" role="alert">Could not load your team. {error.message}</p>}
+      {error && !data && <p className="st-note bad" role="alert">Could not load your team. {error.message} <button type="button" className="btn btn-quiet" onClick={() => void refresh()}>Try again</button></p>}
+      {error && data && <p className="st-note bad" role="status">Team refresh failed. Showing the last response. {error.message} <button type="button" className="btn btn-quiet" onClick={() => void refresh()}>Try again</button></p>}
 
       {data && (
         <>

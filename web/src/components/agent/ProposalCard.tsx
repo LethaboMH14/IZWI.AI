@@ -89,13 +89,13 @@ export function ProposalCard({ p, compact, localPending, setPending, announce, a
           <div className="ag-range">
             <div className="ag-fig" data-tone="original">
               <span>{currentLabel(trim.freshness)}</span>
-              <strong>{trim.current ? formatDuration(trim.current.endMs - trim.current.startMs) : "--"}</strong>
+              <strong key={trim.current ? `${trim.current.startMs}:${trim.current.endMs}` : "missing"}>{trim.current ? formatDuration(trim.current.endMs - trim.current.startMs) : "--"}</strong>
               <span className="mono">{trim.current ? span(trim.current) : "Scene removed"}</span>
             </div>
             <span aria-hidden="true">→</span>
             <div className="ag-fig" data-tone="proposed">
               <span>Proposed</span>
-              <strong>{formatDuration(trim.proposed.endMs - trim.proposed.startMs)}</strong>
+              <strong key={`${trim.proposed.startMs}:${trim.proposed.endMs}`}>{formatDuration(trim.proposed.endMs - trim.proposed.startMs)}</strong>
               <span className="mono">{span(trim.proposed)}</span>
             </div>
           </div>

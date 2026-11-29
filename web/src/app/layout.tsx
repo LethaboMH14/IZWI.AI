@@ -6,6 +6,7 @@ import "./tokens.css";
 import "./app.css";
 import "./platform.css";
 import "./z.css";
+import "./soft-design.css";
 
 // All three faces are self-hosted at build time by next/font: no request leaves the visitor's browser.
 // Fraunces carries titles, Instrument Sans the interface, Geist Mono every timecode (docs/design/DESIGN-SYSTEM.md).

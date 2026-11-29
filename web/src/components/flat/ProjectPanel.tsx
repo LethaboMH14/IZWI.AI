@@ -6,10 +6,11 @@ import { Waveform, X } from "@phosphor-icons/react";
 import { IconButton, StatusPill, Timecode, Tooltip, type Status } from "@/components/z";
 import { bytes } from "@/lib/format";
 import { langName } from "@/lib/languages";
-import { useProject } from "@/components/workspace/ProjectProvider";
+import { useProject, usePlayheadStore } from "@/components/workspace/ProjectProvider";
+import { useFrame } from "@/lib/frames";
 import { percentOf } from "./jobs";
 import { SceneList } from "./SceneList";
-import { useScenes } from "./hooks";
+import { useSceneActions, useScenes } from "./hooks";
 
 const PRESET: Record<string, string> = { vertical: "Vertical 9:16", square: "Square 1:1", wide: "Wide 16:9" };
 const TRACK_STATUS: Record<string, string> = { draft: "draft", in_review: "in review", approved: "approved", revision_requested: "changes requested" };
@@ -96,11 +97,25 @@ function People() {
   );
 }
 
+function MediaFrame({ proxyId, startMs, endMs, title, onSelect }: { proxyId: string; startMs: number; endMs: number; title: string; onSelect: () => void }) {
+  const at = startMs + Math.min(500, Math.floor((endMs - startMs) / 2));
+  const frame = useFrame(proxyId, at);
+  if (!frame) return null;
+  return <button type="button" className="fs-media-frame" title={title} aria-label={`Show ${title}`} onClick={onSelect}>
+    {/* eslint-disable-next-line @next/next/no-img-element -- real frame extracted from this project's proxy */}
+    <img src={frame} alt="" loading="lazy" decoding="async" />
+  </button>;
+}
+
 export function ProjectPanel({ onClose }: { onClose?: () => void }) {
   const source = useProject((s) => s.state.source);
+  const playhead=usePlayheadStore();
+  const takes=source?.meta?.takes as {filename:string;slot:number;startMs:number;endMs:number}[]|undefined;
   const posterId = useProject((s) => s.state.poster?.id);
   const storageBytes = useProject((s) => s.state.storage?.bytes ?? 0); // all of this project's assets (ui-contracts D)
   const scenes = useScenes();
+  const { pick } = useSceneActions();
+  const proxyId = useProject((s) => s.state.proxy?.mime.startsWith("video/") ? s.state.proxy.id : null);
   const facts = source
     ? ["Source", source.width && source.height ? `${source.width}×${source.height}` : null, source.bytes ? bytes(source.bytes) : null].filter(Boolean).join(" · ")
     : null;
@@ -110,7 +125,7 @@ export function ProjectPanel({ onClose }: { onClose?: () => void }) {
       <div className="fs-project-head">
         <h2 className="fs-project-title">Project</h2>
         {source?.durationMs ? <span className="fs-mono fs-muted"><Timecode ms={source.durationMs} /></span> : null}
-        {onClose && <IconButton tone="shell" size="sm" label="Close project panel" icon={<X size={16} />} onClick={onClose} />}
+        {onClose && <span className="fs-project-close"><IconButton tone="shell" size="sm" label="Close project panel" icon={<X size={16} />} onClick={onClose} /></span>}
       </div>
       {source ? (
         <div className="fs-source">
@@ -122,6 +137,10 @@ export function ProjectPanel({ onClose }: { onClose?: () => void }) {
           </span>
         </div>
       ) : <p className="fs-none">No recording yet</p>}
+      {Array.isArray(takes)&&takes.length>0&&<Section title="Original takes" count={takes.length}><ol className="fs-rows">{takes.map(t=><li key={t.slot} className="fs-row"><button type="button" className="fs-take-jump" title={t.filename} aria-label={`Seek to take ${t.slot+1}: ${t.filename}`} onClick={()=>playhead.getState().seekTo(t.startMs)}>{t.slot+1}. {t.filename}</button><span className="fs-mono"><Timecode ms={t.startMs}/></span></li>)}</ol></Section>}
+      {proxyId && scenes.length > 0 && <section className="fs-media-grid" aria-label="Scene frames">
+        {scenes.map((scene) => <MediaFrame key={scene.id} proxyId={proxyId} startMs={scene.startMs} endMs={scene.endMs} title={scene.title} onSelect={() => pick(scene, { shiftKey: false, ctrlKey: false, metaKey: false })} />)}
+      </section>}
       <Section title="Scenes" count={scenes.length}>
         {scenes.length === 0 ? <p className="fs-none">No scenes yet</p> : <SceneList />}
       </Section>

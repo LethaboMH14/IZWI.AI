@@ -1,0 +1,94 @@
+/* EDITORIAL FLOW — experimental W4 composition.
+   One continuous reading grid; retain the approved soft controls and UI face. */
+html .w4-landing{--flow-gutter:clamp(22px,4vw,72px);--pad:var(--flow-gutter);--flow-ease:cubic-bezier(.22,1,.36,1)}
+html .w4-landing .nav{padding-inline:var(--flow-gutter)}
+html .editorial-flow{padding-top:clamp(32px,4vw,60px)}
+html .editorial-flow .w4-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;max-width:1440px}
+html .editorial-flow .w4-copy{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);column-gap:clamp(24px,6vw,100px);align-items:end}
+html .editorial-flow .w4-kicker{grid-column:1/-1;margin:0 0 16px;font-size:11px;letter-spacing:.09em}
+html .editorial-flow .w4-copy h1{font:600 clamp(48px,5.2vw,78px)/1.03 var(--text);letter-spacing:-.04em;text-wrap:balance;margin:0}
+html .editorial-flow .w4-hero-aside{max-width:490px;justify-self:end;width:100%}
+html .editorial-flow .w4-intro{font:400 17px/1.55 var(--text);letter-spacing:-.008em;max-width:47ch;margin:0;text-wrap:pretty}
+html .editorial-flow .w4-actions{margin-top:16px;gap:10px}
+html .editorial-flow .w4-small{margin-top:12px}
+html .editorial-flow .w4-showcase{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+html .editorial-flow .w4-view-select{margin:0;justify-self:end;order:0}
+html .editorial-flow .living-voice{position:relative;border:0;background:transparent;border-radius:30px;box-shadow:none;overflow:visible}
+html .editorial-flow .living-voice-stage{margin:0;isolation:isolate;border-radius:30px;background:radial-gradient(ellipse at 42% 20%,#fdf8ec 0%,#ead6b2 52%,#d3b588 100%);overflow:hidden}
+html .editorial-flow .living-voice-stage::before{content:"";position:absolute;inset:-10% 28% -44% -12%;border:1px solid #f8eedcbf;border-radius:50%;transform:rotate(-23deg);background:linear-gradient(145deg,#fff9ed65,#eedabd1a);pointer-events:none}
+html .editorial-flow .living-voice-stage::after{content:"";position:absolute;inset:9% -10% -45% 57%;border:1px solid #94724730;border-radius:50%;transform:rotate(-32deg);pointer-events:none}
+html .editorial-flow .living-voice-orbit{inset:9% 16%;border-color:#9b64172b}
+html .editorial-flow .living-voice-canvas{aspect-ratio:2.65;max-height:510px;min-height:310px}
+html .editorial-flow .living-voice-heading{position:absolute;inset:0 0 auto;z-index:3;padding:20px 25px;pointer-events:none}
+html .editorial-flow .living-voice-heading span:last-child{font-size:10px;letter-spacing:.06em}
+html .editorial-flow .living-voice-credit{bottom:16px;left:25px}
+html .editorial-flow .living-voice-controls{padding:12px 0 4px}
+html .editorial-flow .living-voice-caption{padding:0 4px 2px}
+html .editorial-flow .w4-stages{margin:0;gap:5px;background:#ede9e1;padding:5px;border-radius:20px}
+html .editorial-flow .w4-stages button{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:55px;padding:10px 14px}
+html .editorial-flow .w4-stages button b{font:600 14px/1.4 var(--text)}
+html .editorial-flow .w4-stages button svg{order:-1}
+html .editorial-flow .w4-step-number{margin-left:auto;order:2}
+html .editorial-flow .w4-footer{margin-top:20px;padding-block:14px}
+html .editorial-flow .w4-board{max-width:900px;width:100%;justify-self:center}
+html .editorial-flow .w4-voice{width:100%}
+html .editorial-flow .w4-cinema-loading{aspect-ratio:2.65}
+html .w4-landing .w4-section,html .w4-landing .w4-creative{padding-block:clamp(40px,5vw,72px)}
+html .w4-landing .w4-section-head{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(24px,6vw,100px);align-items:end;margin-bottom:26px}
+html .w4-landing .w4-section-head>p{max-width:490px;justify-self:end;width:100%;font:400 16px/1.55 var(--text);text-wrap:pretty}
+html .w4-landing .w4-index{font:600 11px/1.5 var(--text);letter-spacing:.075em}
+html .w4-landing .w4-section h2,html .w4-landing .w4-creative h2,html .w4-landing .w4-site-footer h2{font:600 clamp(30px,3.1vw,46px)/1.1 var(--text);letter-spacing:-.032em;text-wrap:balance}
+html .w4-landing .w4-language-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(24px,6vw,100px)}
+html .w4-landing .w4-language-preview{position:relative;isolation:isolate;min-height:350px;align-items:center;padding:28px;background:#e9dbbd;border-radius:28px;overflow:hidden}
+html .w4-landing .w4-language-preview::before{content:"";position:absolute;z-index:-1;inset:3% -5% -35% 18%;border-radius:50%;transform:rotate(-24deg);background:linear-gradient(160deg,#fff5df9c,#e4c18e56)}
+html .w4-landing .w4-language-preview .capplayer{width:min(100%,210px)}
+html .w4-landing .w4-workflow-grid{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:24px}
+html .w4-landing .w4-maker{border:0;background:#efebe2;border-radius:24px;padding:10px}
+html .w4-landing .w4-maker-tabs{border:0;background:transparent}
+html .w4-landing .w4-maker-body{background:#fffdf9;border-radius:18px}
+html .w4-landing .w4-plans article{border:1px solid #dfd8ca;border-radius:24px;box-shadow:none;background:#fffdf9}
+html .w4-landing .w4-plans article:first-child{background:#eee7da}
+@media(prefers-reduced-motion:no-preference){
+ html .editorial-flow .w4-kicker,html .editorial-flow .w4-copy h1,html .editorial-flow .w4-hero-aside{animation:flow-arrival .65s var(--flow-ease) both}
+ html .editorial-flow .w4-copy h1{animation-delay:80ms}
+ html .editorial-flow .w4-hero-aside{animation-delay:160ms}
+ html .editorial-flow .living-voice-stage{animation:flow-stage .85s var(--flow-ease) both}
+ html .w4-landing .w4-maker-body>div{animation:flow-arrival .3s var(--flow-ease) both}
+}
+@keyframes flow-arrival{from{transform:translateY(14px);opacity:.55}to{transform:translateY(0);opacity:1}}
+@keyframes flow-stage{from{transform:scale(.985);opacity:.7}to{transform:none;opacity:1}}
+@media(max-width:860px){
+ html .editorial-flow .w4-copy,html .w4-landing .w4-section-head,html .w4-landing .w4-language-grid,html .w4-landing .w4-workflow-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ html .editorial-flow .w4-kicker{margin-bottom:0}
+ html .editorial-flow .w4-copy h1{font-size:clamp(40px,7.5vw,60px)}
+ html .editorial-flow .w4-hero-aside,html .w4-landing .w4-section-head>p{justify-self:start}
+ html .editorial-flow .w4-view-select{justify-self:start}
+ html .editorial-flow .living-voice-canvas{aspect-ratio:1.6;min-height:0;max-height:none}
+ html .editorial-flow .w4-stages button{justify-content:center;flex-direction:column;gap:5px;padding:7px 3px}
+ html .editorial-flow .w4-step-number{display:none}
+ html .editorial-flow .w4-stages button b{font-size:12px}
+ html .w4-landing .w4-language-preview{min-height:300px;padding:20px}
+}
+@media(max-width:520px){
+ html .w4-landing{--flow-gutter:18px}
+ html .editorial-flow .w4-copy h1{font-size:clamp(36px,10vw,44px);letter-spacing:-.035em}
+ html .editorial-flow .w4-intro{font-size:16px}
+ html .editorial-flow .living-voice-stage{border-radius:24px}
+ html .editorial-flow .living-voice-heading{padding:12px;font-size:12px}
+ html .editorial-flow .living-voice-heading span:last-child{font-size:8px}
+ html .editorial-flow .living-voice-credit{left:12px;bottom:8px}
+ html .editorial-flow .living-voice-canvas{aspect-ratio:1.25}
+ html .editorial-flow .w4-stages{gap:2px;padding:4px}
+ html .editorial-flow .w4-stages button b{font-size:11px}
+ html .w4-landing .w4-maker{padding:5px}
+}
+
+/* Fit the opening composition to ordinary laptop heights, without clipping media. */
+@media(min-width:861px) and (max-height:1000px){
+ html .editorial-flow{padding-top:30px}
+ html .editorial-flow .w4-grid{gap:18px}
+ html .editorial-flow .w4-copy h1{font-size:clamp(48px,4.7vw,68px)}
+ html .editorial-flow .living-voice-canvas{aspect-ratio:3.1;max-height:390px;min-height:300px}
+ html .editorial-flow .w4-showcase{gap:8px}
+ html .editorial-flow .w4-kicker{margin-bottom:10px}
+}

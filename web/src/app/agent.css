@@ -1,5 +1,5 @@
 /* IZWI Editing Agent. Tokens only (--z-*). Ivory panel, Fraunces titles, amber only on Apply edit. */
-.ag-panel { background: var(--z-ivory-1); color: var(--z-ink); border-radius: var(--z-r-panel); padding: var(--z-s6); display: flex; flex-direction: column; gap: var(--z-s5); min-height: 0; overflow: hidden; font-family: var(--z-font-ui); font-size: var(--z-text-ui); }
+.ag-panel { background: var(--z-ivory-1) var(--z-grain); background-blend-mode: soft-light; color: var(--z-ink); border-radius: var(--z-r-panel); padding: var(--z-s6); display: flex; flex-direction: column; gap: var(--z-s5); min-height: 0; min-width: 0; overflow: hidden; font-family: var(--z-font-ui); font-size: var(--z-text-ui); box-shadow: var(--z-elev-1), var(--z-lit-edge); }
 .ag-card { display: flex; flex-direction: column; gap: var(--z-s5); }
 .ag-head { display: flex; align-items: center; gap: var(--z-s4); color: var(--z-amber); }
 .ag-head h2 { margin: 0; flex: 1; font-family: var(--z-font-display); font-weight: 650; font-size: var(--z-text-title-s); color: var(--z-ink); }
@@ -10,6 +10,9 @@
 .ag-card > header { display: flex; align-items: flex-start; gap: var(--z-s4); justify-content: space-between; }
 .ag-card h3 { margin: 0; font-family: var(--z-font-display); font-weight: 650; font-size: var(--z-text-title-m); line-height: 26px; }
 .ag-reason, .ag-reply, .ag-scope { margin: 0; font-size: var(--z-text-ui); color: var(--z-ink-muted); white-space: pre-wrap; }
+.ag-history { flex: none; color: var(--z-ink-muted); font-size: var(--z-text-meta); }
+.ag-history summary { cursor: pointer; }
+.ag-history .ag-reply { margin-top: var(--z-s3); color: var(--z-ink-muted); opacity: .72; }
 .ag-reply { color: var(--z-ink); }
 .ag-src { align-self: flex-start; border: 0; background: none; padding: 0; font: inherit; font-size: var(--z-text-meta); color: var(--z-amber-text); text-decoration: underline; cursor: pointer; border-radius: var(--z-r-clip); }
 .ag-range { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--z-s4); align-items: center; }
@@ -17,7 +20,8 @@
 .ag-fig[data-tone="original"] { background: var(--z-ivory-2); }
 .ag-fig[data-tone="proposed"] { background: var(--z-moss-tint); }
 .ag-fig > span:first-child { font-weight: 600; }
-.ag-fig strong { font-family: var(--z-font-display); font-weight: 650; font-size: var(--z-text-figure); line-height: 34px; }
+.ag-fig strong { font-family: var(--z-font-display); font-weight: 650; font-size: var(--z-text-figure); line-height: 34px; animation: ag-number-slide 260ms var(--z-ease-out) both; }
+@keyframes ag-number-slide { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 .ag-fig .mono { font-family: var(--z-font-mono); color: var(--z-ink-muted); }
 .ag-waves { display: grid; grid-template-columns: 64px 1fr; gap: var(--z-s3) var(--z-s4); align-items: center; font-size: var(--z-text-meta); }
 .ag-wave { display: flex; align-items: center; gap: 1px; height: 24px; }
@@ -46,13 +50,25 @@
 .ag-chips { display: flex; gap: var(--z-s3); margin: 0; flex-wrap: wrap; }
 .ag-chip { font-size: var(--z-text-micro); border-radius: 999px; padding: 1px 8px; background: var(--z-ivory-4); color: var(--z-ink-muted); }
 .ag-note { margin: 0; color: var(--z-ink-muted); }
+.ag-state { margin: 0; border: 1px solid var(--z-ivory-line); border-radius: var(--z-r-card); padding: var(--z-s5); color: var(--z-ink-muted); background: var(--z-ivory-0); }
+.ag-state strong { display: block; color: var(--z-ink); }
+.ag-state p { margin: var(--z-s2) 0 0; }
+.ag-state-disabled { border-left: 3px solid var(--z-ink-faint); }
+.ag-state-provider { border-left: 3px solid var(--z-amber); }
+.ag-settings-link { display: inline-flex; align-items: center; min-height: 40px; margin-top: var(--z-s3); padding: 0 var(--z-s4); border-radius: var(--z-r-control); background: var(--z-amber-tint); color: var(--z-amber-ink); font-weight: 600; text-decoration: none; }
+.ag-settings-link:hover { background: var(--z-gold-tint); }
+.ag-retry { align-self: flex-start; min-height: 40px; padding: 0 var(--z-s4); border: 1px solid var(--z-ivory-line-strong); border-radius: var(--z-r-control); background: var(--z-ivory-0); color: var(--z-ink); font: inherit; cursor: pointer; }
+.ag-provider { display: flex; align-items: center; justify-content: space-between; gap: var(--z-s3); color: var(--z-ink-muted); font-size: var(--z-text-meta); }
+.ag-provider select { max-width: 70%; min-width: 0; min-height: 36px; border: 1px solid var(--z-ivory-line-strong); border-radius: var(--z-r-control); padding: 0 var(--z-s3); background: var(--z-ivory-0); color: var(--z-ink); font: inherit; }
 .ag-err { margin: 0; color: var(--z-clay); font-size: var(--z-text-ui); }
 .ag-prompts { display: flex; flex-direction: column; gap: var(--z-s3); margin-top: var(--z-s4); }
 .ag-prompt { text-align: left; border: 1px solid var(--z-ivory-line-strong); background: var(--z-ivory-0); color: var(--z-ink); border-radius: var(--z-r-control); padding: var(--z-s4) var(--z-s5); font: inherit; cursor: pointer; min-height: 32px; }
 .ag-prompt:hover { background: var(--z-ivory-2); }
 .ag-compose { display: flex; align-items: flex-end; gap: var(--z-s4); border: 1px solid var(--z-ivory-line-strong); border-radius: var(--z-r-card); padding: var(--z-s4) 10px; background: var(--z-ivory-0); margin-top: auto; }
 .ag-compose:focus-within { box-shadow: var(--z-focus); }
-.ag-compose textarea { flex: 1; border: 0; background: transparent; font: inherit; color: var(--z-ink); resize: none; outline: none; }
+.ag-compose textarea { flex: 1; min-width: 0; min-height: 36px; border: 0; background: transparent; font: inherit; color: var(--z-ink); resize: vertical; outline: none; }
+.ag-compose textarea::placeholder { color: var(--z-ink-faint); opacity: 1; }
+.ag-compose textarea:disabled { cursor: not-allowed; }
 .ag-send { width: 28px; height: 28px; border: 0; border-radius: var(--z-r-clip); background: var(--z-amber-tint); color: var(--z-amber-ink); display: grid; place-items: center; cursor: pointer; }
 .ag-send:disabled { opacity: .5; cursor: not-allowed; }
 .ag-panel button:focus-visible, .ag-panel a:focus-visible { outline: none; box-shadow: var(--z-focus); }

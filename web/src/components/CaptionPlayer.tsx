@@ -10,7 +10,7 @@ const LINE_MS = 3400;
 // Plays the sample captions word by word over the still frame.
 // "src" keeps code-switching as spoken and tints each word by language.
 export function CaptionPlayer({ mode, image = "/img/naledi-tall.jpg", tall = true, onLine }: { mode: CapMode; image?: string; tall?: boolean; onLine?: (i: number) => void }) {
-  const [playing, setPlaying] = useState(() => typeof window === "undefined" || !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [playing, setPlaying] = useState(false);
   const [ms, setMs] = useState(0);
   const last = useRef(0);
 
@@ -35,7 +35,7 @@ export function CaptionPlayer({ mode, image = "/img/naledi-tall.jpg", tall = tru
 
   const words: { t: string; l: Lang }[] =
     mode === "src" ? line.words : (mode === "en" ? line.en : line.zu).split(" ").map((t) => ({ t, l: mode as Lang }));
-  const lit = Math.ceil(Math.min(1, frac / 0.78) * words.length);
+  const lit = playing ? Math.ceil(Math.min(1, frac / 0.78) * words.length) : words.length;
 
   return (
     <figure className={"capplayer" + (tall ? " tall" : "")}>

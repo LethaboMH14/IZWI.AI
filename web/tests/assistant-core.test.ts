@@ -4,12 +4,12 @@ import { closeTestDb, openTestDb, seedWorkspace, type Db } from "./helpers/testd
 
 let db: Db;
 let redact: typeof import("../src/server/assistant").redactForMayLog;
-let canaryFilter: typeof import("../src/app/api/projects/[id]/assistant/route").canaryFilter;
+let canaryFilter: typeof import("../src/server/assistant-stream").canaryFilter;
 beforeAll(async () => {
   db = await openTestDb();
   const assistant = await import("../src/server/assistant");
   redact = assistant.redactForMayLog;
-  canaryFilter = (await import("../src/app/api/projects/[id]/assistant/route")).canaryFilter;
+  canaryFilter = (await import("../src/server/assistant-stream")).canaryFilter;
 }, 60_000);
 afterAll(() => closeTestDb(db));
 

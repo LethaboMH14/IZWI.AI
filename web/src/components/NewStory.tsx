@@ -4,6 +4,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Plus, UploadSimple } from "@phosphor-icons/react";
+import {BatchImport} from "./BatchImport";
 import { Uploader, NextSteps } from "@/components/Uploader";
 import { api, ApiError, newKey } from "@/lib/api";
 import { makers } from "@/lib/platform";
@@ -18,6 +19,7 @@ export function NewStory({ empty = false }: { empty?: boolean }) {
   const [kind, setKind] = useState("podcast");
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [batch,setBatch]=useState<File[]>([]);
   const [projectId, setProjectId] = useState("");
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -50,6 +52,11 @@ export function NewStory({ empty = false }: { empty?: boolean }) {
     }
   }
 
+  function choose(files:File[]){
+    if(files.length<=1){void take(files[0]);return;}
+    if(files.length>12||files.some(f=>!/.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(f.name))){setError("Choose 2â€“12 video recordings for an ordered sequence.");return;}
+    setError("");setBatch(files);
+  }
   if (!open) {
     return (
       <button type="button" className="newstory" onClick={() => setOpen(true)}>
@@ -65,12 +72,12 @@ export function NewStory({ empty = false }: { empty?: boolean }) {
       {empty && (
         <header className="newst-h">
           <h2>Bring your first <em>story.</em></h2>
-          <p className="lede">One recording is enough to begin. It stays private to your workspace.</p>
+          <p className="lede">Import one recording or arrange several videos into a sequence. Your media stays private to your workspace.</p>
         </header>
       )}
       {!empty && <h2 className="newst-t">What are you making next?</h2>}
 
-      {!projectId ? (
+      {batch.length>1 ? <BatchImport files={batch} kind={kind} title={title} onCancel={()=>setBatch([])}/> : !projectId ? (
         <>
           <div className="chips" role="radiogroup" aria-label="Kind of story">
             {makers.map((m) => <button key={m.id} type="button" role="radio" aria-checked={kind === m.id} className={kind === m.id ? "on" : ""} onClick={() => setKind(m.id)}>{m.name}</button>)}
@@ -85,14 +92,14 @@ export function NewStory({ empty = false }: { empty?: boolean }) {
             aria-busy={busy}
             onDragOver={(e) => { e.preventDefault(); setOver(true); }}
             onDragLeave={() => setOver(false)}
-            onDrop={(e) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files[0]); }}
+            onDrop={(e) => { e.preventDefault(); setOver(false); choose(Array.from(e.dataTransfer.files)); }}
           >
             <UploadSimple />
             <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Starting your story..." : "Choose video or audio"}</button>
-            <span>or drag and drop</span>
+            <span>or drag and drop recordings</span>
             <small>MP4, MOV, MP3 or WAV. If the signal drops, the upload resumes.</small>
           </div>
-          <input ref={input} type="file" accept="video/*,audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void take(f); }} />
+          <input ref={input} type="file" multiple accept="video/*,audio/*" hidden onChange={(e) => { const files=Array.from(e.target.files??[]); e.target.value="";choose(files); }} />
           {error && <p className="form-err" role="alert">{error}</p>}
           <NextSteps />
           {!empty && <button type="button" className="link" onClick={() => { setOpen(false); setError(""); }}>Not now</button>}

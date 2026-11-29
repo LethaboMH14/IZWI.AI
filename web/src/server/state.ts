@@ -40,6 +40,8 @@ export function projectState(ctx: Ctx, projectId: string, options: { lite?: bool
   ).map((c) => ({ id: c.id, title: c.title, startMs: c.start_ms, endMs: c.end_ms, reason: c.reason, origin: c.origin, status: c.status, version: c.version, updatedAt: c.updated_at, gate: gateFor(p.id, c.start_ms, c.end_ms) }));
   const storageRows = all<{ kind: string; bytes: number | null }>(`SELECT kind, SUM(bytes) AS bytes FROM asset WHERE workspace_id = ? AND project_id = ? GROUP BY kind`, ctx.workspaceId, p.id);
   const byKind = Object.fromEntries(storageRows.map((row) => [row.kind, row.bytes ?? 0]));
+  const batchBytes=one<{bytes:number}>(`SELECT COALESCE(SUM(bytes),0) bytes FROM batch_take WHERE workspace_id=? AND project_id=?`,ctx.workspaceId,p.id)?.bytes??0;
+  if(batchBytes)byKind.original_takes=batchBytes;
   const storage = { bytes: Object.values(byKind).reduce((sum, bytes) => sum + bytes, 0), byKind };
 
   const people = all<{ id: string; name: string; role: string; whole_recording: number }>(`SELECT * FROM person WHERE project_id = ? ORDER BY created_at`, p.id).map((x) => ({

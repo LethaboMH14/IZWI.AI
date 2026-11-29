@@ -1,0 +1,20 @@
+.team-page { max-width: 68rem; }
+.team-page, .team-page :is(h1, h2, h3, p, button, label, input, select, b, li) { font-family: var(--font-ui), sans-serif; }
+.team-page h1 { font-size: clamp(1.8rem, 3vw, 2.35rem); font-weight: 650; line-height: 1.15; letter-spacing: -.035em; }
+.team-page h1 em { font: inherit; color: var(--amber-deep); }
+.team-page h2 { font-size: 1.15rem; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; }
+.team-page .st-sec { border: 1px solid color-mix(in srgb, var(--line) 72%, transparent); border-radius: 18px; box-shadow: 0 6px 24px rgb(54 43 28 / 4%); }
+.team-page .btn, .team-page .st-team-form select { border-radius: 999px; }
+.team-page .st-people li { gap: .75rem 1rem; }
+.team-page .st-people li > div { min-width: 0; }
+.team-page .st-people b { font-weight: 600; }
+.team-page .st-people span.em { overflow-wrap: anywhere; }
+.team-page .st-link { border-radius: 12px; }
+.team-page .st-note .btn { min-height: 34px; margin-left: .4rem; padding-inline: .8rem; }
+.team-page :is(input, select, button, a):focus-visible { outline: 3px solid color-mix(in srgb, var(--amber) 58%, white); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .team-page .st-sec { padding: 1rem; border-radius: 16px; }
+  .team-page .st-note .btn { margin: .6rem 0 0; }
+  .team-page .st-team-form > .btn { width: 100%; }
+  .team-page .st-actions > :is(a, button) { justify-content: center; }
+}

@@ -4,9 +4,11 @@
 // agent is too, and on a phone everything stacks in one column with Edit, Transcript, Captions and Notes tabs.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Robot, SidebarSimple } from "@phosphor-icons/react";
+import { motion } from "motion/react";
 import { Button, Tabs } from "@/components/z";
 import "@/app/flat.css";
 import { nudge } from "@/lib/scenes";
+import { enterStagger, useReducedMotionSafe } from "@/lib/motion";
 import { usePlayheadStore, useProjectStore } from "@/components/workspace/ProjectProvider";
 import { CaptionsView } from "./CaptionsView";
 import { FlatProvider, useAddScene, useDurationMs, useFlat, useMedia } from "./flat-context";
@@ -16,6 +18,7 @@ import { ProjectPanel } from "./ProjectPanel";
 import { SceneHeader } from "./SceneHeader";
 import { SceneList } from "./SceneList";
 import { SceneStrip } from "./SceneStrip";
+import { SceneEditControls } from "./SceneEditControls";
 import { TranscriptPanel } from "./TranscriptPanel";
 import { TranscriptView } from "./TranscriptView";
 import { FindHighlights } from "./FindHighlights";
@@ -72,9 +75,10 @@ function PhoneEdit({ agent }: { agent: ReactNode }) {
   const scenes = useScenes();
   return (
     <div className="fs-phone-edit">
-      <div className="fs-agent-card">{agent}</div>
+      <SceneEditControls />
       <h2 className="fs-sec-h"><span>Scenes</span><span className="fs-mono">{scenes.length}</span></h2>
       {scenes.length === 0 ? <FindHighlights /> : <SceneList menu />}
+      <div className="fs-agent-card">{agent}</div>
     </div>
   );
 }
@@ -104,6 +108,8 @@ function Desktop({ timeline, agent }: { timeline: ReactNode; agent: ReactNode })
   const projectBtn = useRef<HTMLButtonElement>(null);
   const agentBtn = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const entrance = useReducedMotionSafe(enterStagger.container);
+  const panelEntrance = useReducedMotionSafe(enterStagger.item);
 
   const closeDrawers = useCallback(() => {
     if (!project && !agentOpen) return false;
@@ -118,23 +124,23 @@ function Desktop({ timeline, agent }: { timeline: ReactNode; agent: ReactNode })
   };
 
   return (
-    <div className="fs" ref={root} data-project-open={project} data-agent-open={agentOpen}>
+    <motion.div className="fs fs-desktop" ref={root} data-project-open={project} data-agent-open={agentOpen} variants={entrance} initial={false} animate="visible">
       <Shortcuts closeDrawers={closeDrawers} />
       <div className="fs-toggles">
         <Button ref={projectBtn} size="sm" className="fs-toggle-project" aria-expanded={project} onClick={() => (project ? closeDrawers() : open("project"))}><SidebarSimple size={16} aria-hidden="true" />Project</Button>
         <Button ref={agentBtn} size="sm" className="fs-toggle-agent" aria-expanded={agentOpen} onClick={() => (agentOpen ? closeDrawers() : open("agent"))}><Robot size={16} aria-hidden="true" />Agent</Button>
       </div>
-      <aside className="fs-project" aria-label="Project" data-drawer="project"><ProjectPanel onClose={closeDrawers} /></aside>
-      <section className="fs-editor" aria-label="Editor">
+      <motion.aside className="fs-project" aria-label="Project" data-drawer="project" variants={panelEntrance}><ProjectPanel onClose={closeDrawers} /></motion.aside>
+      <motion.section className="fs-editor" aria-label="Editor" variants={panelEntrance}>
         <SceneHeader />
         <Preview />
         <SceneStrip />
-      </section>
-      <section className="fs-text" aria-label="Text"><TranscriptPanel /></section>
-      <section className="fs-timeline" aria-label="Timeline">{timeline}</section>
-      <aside className="fs-agent" aria-label="IZWI Editing Agent" data-drawer="agent">{agent}</aside>
+      </motion.section>
+      <motion.section className="fs-text" aria-label="Text" variants={panelEntrance}><TranscriptPanel /></motion.section>
+      <motion.section className="fs-timeline" aria-label="Timeline" variants={panelEntrance}><SceneEditControls /><div className="fs-timeline-body">{timeline}</div></motion.section>
+      <motion.aside className="fs-agent" aria-label="IZWI Editing Agent" data-drawer="agent" variants={panelEntrance}>{agent}</motion.aside>
       <div className="fs-scrim" aria-hidden="true" onClick={closeDrawers} />
-    </div>
+    </motion.div>
   );
 }
 

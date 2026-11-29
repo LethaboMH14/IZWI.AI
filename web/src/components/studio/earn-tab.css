@@ -1,0 +1,29 @@
+/* Earn tab: preserve the studio's ivory canvas and soften duplicate nested panels. */
+.earn-tab { --earn-line: color-mix(in srgb, var(--line) 72%, transparent); }
+.earn-tab > .st-card { border-radius: 20px; }
+.earn-tab > .st-card.soft { padding: clamp(18px, 2.5vw, 27px); }
+.earn-intro-row { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.earn-overline { margin: 0 0 6px; color: var(--gold-ink, var(--amber)); font: 600 11px/1.2 var(--z-font-ui, "Instrument Sans", sans-serif); }
+.earn-intro-row h2 { margin: 0; }
+.earn-count { flex: none; padding: 7px 11px; border: 1px solid var(--earn-line); border-radius: 999px; color: var(--muted); font: 550 11px/1 var(--z-font-ui, "Instrument Sans", sans-serif); }
+.earn-boundary { display: inline-block; margin-top: 4px; padding: 7px 11px; border-radius: 999px; background: color-mix(in srgb, var(--sand) 65%, transparent); }
+.earn-tab .st-item { padding: 17px 0; border-bottom: 1px solid var(--earn-line); }
+.earn-public-link { display: inline-flex; align-items: center; gap: 7px; }
+.earn-public-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--moss); }
+.earn-share-url { margin: -4px 0 10px; overflow-wrap: anywhere; color: var(--muted); font: 11px/1.5 var(--z-font-ui, "Instrument Sans", sans-serif); }
+.earn-tab .st-card.soft { border-color: var(--earn-line); border-radius: 16px; box-shadow: none; }
+.earn-tab .st-empty { border-radius: 16px; }
+.earn-empty .btn { margin-top: 4px; }
+.earn-tab .field textarea { min-height: 90px; }
+.earn-tab :is(button, a, select, input, textarea):focus-visible { outline: 2px solid var(--gold, #e79922); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .earn-intro-row { flex-direction: column; }
+  .earn-count { align-self: flex-start; }
+  .earn-tab .st-row { flex-wrap: wrap; }
+  .earn-tab .st-row > * { max-width: 100%; }
+}
+
+html .legacy-stage .earn-tab{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:start;gap:16px}
+.earn-tab > section:first-child{grid-column:1/-1}
+.earn-boundary{border-radius:12px;line-height:1.5}
+@media(max-width:900px){html .legacy-stage .earn-tab{grid-template-columns:minmax(0,1fr)}}

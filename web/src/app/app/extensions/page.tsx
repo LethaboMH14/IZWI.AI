@@ -1,48 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { connectors, type Connector } from "@/lib/platform";
+import { connectors } from "@/lib/platform";
 import { useLive } from "@/lib/useLive";
+import { judge, type Provider, type System } from "./status";
 import "../../settings.css";
+import "./extensions.css";
 
-type System = { worker: { online: boolean; seenAgoMs: number | null; info: { tools?: { ffmpeg?: string | null; whisper?: string | null } } | null }; files: { whisper: boolean; whisperModel: boolean; captionFont: boolean }; queue: Record<string, number> };
-type Provider = { id: string; kind: "openai_compat" | "madlad_endpoint" | "asr_endpoint"; label: string; lastTestOk: boolean | null };
-
-const stateClass = { "in use": "s-done", next: "s-draft", planned: "s-planned", "check licence": "s-blocked" } as const;
-const stateText = { "in use": "In use", next: "Build next", planned: "Planned", "check licence": "Read licence first" } as const;
 const groups = [...new Set(connectors.map((c) => c.group))];
-
-// A part is "Working now" only when the system data proves it. Otherwise it says exactly what is missing.
-type Verdict = { cls: string; text: string; why?: string };
-function judge(c: Connector, sys: System | undefined, providers: Provider[] | undefined): Verdict {
-  const base: Verdict = c.hosted ? { cls: "s-planned", text: "Planned (hosted mode)", why: "Not needed on this computer." } : { cls: stateClass[c.state], text: stateText[c.state] };
-  switch (c.wired) {
-    case "tus": return { cls: "s-done", text: "Working now", why: "Resumable uploads are served at /api/upload." };
-    case "storage": return { cls: "s-done", text: "Working now", why: "Data is in a local SQLite file; media is in a local folder." };
-    case "auth": return { cls: "s-done", text: "Working now", why: "You are signed in through it." };
-    case "ffmpeg": {
-      if (!sys) return { cls: "s-off", text: "Checking…" };
-      const v = sys.worker.info?.tools?.ffmpeg;
-      if (v) return { cls: "s-done", text: "Working now", why: `Worker reports version ${v}.` };
-      return { cls: "s-off", text: "Not detected", why: sys.worker.online ? "The worker did not find FFmpeg." : "The worker is offline, so this cannot be checked." };
-    }
-    case "whisper": {
-      if (!sys) return { cls: "s-off", text: "Checking…" };
-      if (sys.files.whisper && sys.files.whisperModel) return { cls: "s-done", text: "Working now", why: "Program and model files are present." };
-      const miss = [!sys.files.whisper && "program", !sys.files.whisperModel && "model"].filter(Boolean).join(" and ");
-      return { cls: "s-off", text: "Not detected", why: `Missing: ${miss}.` };
-    }
-    case "openai_compat": case "madlad_endpoint": case "asr_endpoint": {
-      if (!providers) return { cls: "s-off", text: "Checking…" };
-      const mine = providers.filter((p) => p.kind === c.wired);
-      const ok = mine.filter((p) => p.lastTestOk);
-      if (ok.length) return { cls: "s-done", text: "Working now", why: `Test passed: ${ok.map((p) => p.label).join(", ")}.` };
-      if (mine.length) return { cls: "s-blocked", text: "Test failed", why: `Added (${mine.map((p) => p.label).join(", ")}) but no test has passed.` };
-      return { cls: stateClass[c.state], text: "Ready to connect", why: "Add it under Run on → Your own AI keys." };
-    }
-  }
-  return base;
-}
 
 const ENDPOINTS: [string, string, string][] = [
   ["GET", "/api/workspace", "Workspace name, your role, preferences, glossary and usage"],
@@ -98,7 +63,7 @@ export default function Extensions() {
   const rows = connectors.filter((c) => pick === "All" || c.group === pick);
 
   return (
-    <div className="st-page">
+    <div className="st-page extensions-page">
       <header>
         <h1>Everything plugs <em>in.</em></h1>
         <p className="lede">IZWI is the workspace and the rules. The heavy lifting comes from open-source parts, each behind a small adapter so one can be swapped without touching the rest. A part says “Working now” only when this server can show it is.</p>
@@ -110,11 +75,15 @@ export default function Extensions() {
 
       <section className="st-sec" aria-label="Parts">
         {(sys.error && !sys.data) && <p className="st-note bad" role="alert">Could not read the live system status, so parts that depend on it show as unverified. {sys.error.message}</p>}
+        {(sys.error && sys.data) && <p className="st-note bad" role="status">System status refresh failed. Status dependent rows use the last response. {sys.error.message} <button className="btn btn-quiet" type="button" onClick={() => void sys.refresh()}>Try again</button></p>}
+        {(prov.error && !prov.data) && <p className="st-note bad" role="alert">Could not check configured providers; provider rows remain unverified. {prov.error.message} <button className="btn btn-quiet" type="button" onClick={() => void prov.refresh()}>Try again</button></p>}
+        {(prov.error && prov.data) && <p className="st-note bad" role="status">Provider status refresh failed. Provider rows use the last response. {prov.error.message} <button className="btn btn-quiet" type="button" onClick={() => void prov.refresh()}>Try again</button></p>}
+        {(sys.loading || prov.loading) && <p className="extensions-checking" role="status">Checking local worker and provider status…</p>}
         <div className="st-tablewrap">
           <table className="st-ext" style={{ marginTop: 0 }}>
             <thead><tr><th>Job</th><th>Part</th><th>Licence</th><th>Status</th></tr></thead>
             <tbody>
-              {rows.map((c) => {
+              {rows.length === 0 ? <tr><td colSpan={4} className="extensions-empty">No parts in this group yet.</td></tr> : rows.map((c) => {
                 const v = judge(c, sys.data, prov.data);
                 return (
                   <tr key={c.name}>

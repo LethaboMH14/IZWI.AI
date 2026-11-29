@@ -1,0 +1,46 @@
+/* Real rendered sample lab, styled as a compact film editing console. */
+.w4-creative{background:#222421;color:#f5f3eb;padding:52px var(--pad);scroll-margin-top:20px}
+.w4-creative .w4-index{color:#d4aa70}
+.w4-creative h2{font:600 clamp(30px,3.1vw,44px)/1.1 var(--display);letter-spacing:-.035em;text-wrap:balance}
+.w4-creative .w4-section-head p{color:#c9cbc0}
+.creative-console{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.75fr);gap:1px;border:1px solid #55584f;background:#55584f;border-radius:8px;overflow:hidden}
+.creative-stage{min-width:0;background:#171917;padding:14px}
+.creative-top,.creative-source-note{font:500 11px/1.4 var(--text);letter-spacing:.06em;color:#c9cbc0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.creative-top span:first-child{display:flex;align-items:center;gap:8px}
+.creative-top svg{color:#dfb77a}
+.creative-monitor{position:relative;aspect-ratio:16/9;background:#0b0d0b;display:grid;place-items:center;margin-top:12px;overflow:hidden}
+.creative-monitor video{width:100%;height:100%;object-fit:contain;display:block;min-width:0;min-height:0}
+.creative-monitor-tag{position:absolute;left:10px;top:10px;background:#121412d9;color:#fff;padding:5px 8px;font:500 10px/1.4 var(--mono);pointer-events:none}
+.creative-transport{display:flex;align-items:center;gap:10px;padding:8px 0}
+.creative-transport button{display:grid;place-items:center;min-width:40px;min-height:40px;border:1px solid #55584f;border-radius:4px;color:#f5f3eb}
+.creative-transport button:hover{background:#42453c}
+.creative-transport input{flex:1;min-width:0;accent-color:#dfb77a;cursor:pointer;height:32px}
+.creative-time{font:500 11px/1.4 var(--mono);font-variant-numeric:tabular-nums;color:#e1e1d8}
+.creative-source-note{font-size:10px;letter-spacing:0;margin-top:8px}
+.creative-error{font-size:13px;color:#ffc1ab}
+.creative-inspector{background:#f3f1eb;color:#242522;padding:18px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.creative-tabs,.creative-compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#d2d1c9;border:1px solid #d2d1c9;border-radius:4px;overflow:hidden}
+.creative-tabs button,.creative-compare button{display:flex;justify-content:center;align-items:center;gap:6px;min-width:0;min-height:44px;background:#fff;color:#42453c;font:600 13px/1.4 var(--text)}
+.creative-tabs button[aria-pressed=true],.creative-compare button[aria-pressed=true]{background:#e7ddca;color:#242522;box-shadow:inset 0 -2px #9b6417}
+.creative-tabs button:hover,.creative-compare button:hover{background:#eae7dd}
+.creative-description h3{font:600 clamp(19px,2vw,27px)/1.2 var(--text);letter-spacing:-.025em}
+.creative-description p{font-size:14px;line-height:1.5;color:#53554e;margin-top:8px}
+.creative-description ol{margin-top:14px;border-top:1px solid #d2d1c9}
+.creative-description li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #d2d1c9;font-size:13px}
+.creative-description li span{font:500 11px/1.6 var(--mono);color:#795324}
+.creative-compare{grid-template-columns:repeat(2,minmax(0,1fr))}
+.creative-export{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid #d2d1c9}
+.creative-export strong,.creative-export small{display:block;font:600 14px/1.4 var(--mono)}
+.creative-export small{font:400 11px/1.5 var(--text);color:#53554e}
+.creative-export a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;background:#242522;color:#fff;border-radius:4px;font:600 13px/1.4 var(--text)}
+.creative-export a:hover{background:#42453c}
+.creative-disclosure{font-size:11px;line-height:1.5;color:#62645e}
+.creative-stage :focus-visible{outline-color:#dfb77a}
+@media(max-width:860px){.w4-creative{padding:36px var(--pad)}.creative-console{grid-template-columns:1fr}.creative-inspector{padding:14px}.creative-monitor{max-height:480px}}
+@media(max-width:520px){.w4-creative{padding:30px var(--pad)}.creative-stage{padding:10px}.creative-inspector{gap:12px}.creative-tabs button{font-size:12px;gap:4px}.creative-tabs button svg{width:15px}.creative-monitor-tag{font-size:9px}.creative-top{font-size:9px;letter-spacing:0}.creative-source-note{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.creative-console *{transition:none!important;animation:none!important}}
+
+/* Inspection pass: maintain contrast on the light inspector and usable touch controls. */
+.w4-creative .creative-inspector .w4-index{color:#795324}
+.creative-transport button{min-width:44px;min-height:44px}
+@media(min-width:861px){.creative-monitor{max-height:440px}}

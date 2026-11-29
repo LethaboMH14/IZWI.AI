@@ -12,11 +12,15 @@ import { clipDefaults, suggestClips } from "./clips";
 import { toEDL, toOTIO } from "./interop";
 import { gateFor, gateReason } from "./rights";
 import { providerFor, translateLines, type ProviderRow } from "./providers";
-import { isPreset, PRESETS, renderClip } from "./render";
+import { isPreset, PRESETS, renderClip, renderSequence } from "./render";
+import {readSequence,sourceMatches,bounds} from "./sequence";
 import { PROVENANCE_LABEL, verifyProvenance, writeProvenance } from "./provenance";
 import { canonical, ledgerKeys } from "./ledger";
 import { LANGUAGES, langName } from "../lib/languages";
 import { transcribeVoiceJob } from "./voice";
+import { assembleJob } from "./assemble";
+import { creativeLook,creativeFrame } from "../lib/creative-look";
+import {captionStyle} from "../lib/caption-style";
 
 export class Blocked extends Error {}
 export type JobCtx = { job: JobRow; input: Record<string, unknown>; beat: (p?: number, stage?: string) => void; signal: AbortSignal };
@@ -63,6 +67,7 @@ function renderConsentSnapshot(projectId: string, startMs: number, endMs: number
 
 export async function handle(c: JobCtx): Promise<unknown> {
   switch (c.job.type as string) {
+    case "assemble": return assembleJob(c);
     case "probe": return probeJob(c);
     case "proxy": return proxyJob(c);
     case "transcribe": return transcribeJob(c);
@@ -83,7 +88,7 @@ async function probeJob(c: JobCtx) {
   if (!p.hasAudio && !p.hasVideo) fail("No audio or video was found in this file.");
   if (p.durationMs < 1000) fail("This file is shorter than one second.");
   if (p.durationMs > LIMITS.sourceSeconds * 1000) fail(`This file is longer than the ${LIMITS.sourceSeconds / 3600}-hour limit.`);
-  run(`UPDATE asset SET duration_ms = ?, width = ?, height = ?, meta = ? WHERE id = ?`, p.durationMs, p.width ?? null, p.height ?? null, JSON.stringify(p), a.id);
+  run(`UPDATE asset SET duration_ms = ?, width = ?, height = ?, meta = ? WHERE id = ?`, p.durationMs, p.width ?? null, p.height ?? null, JSON.stringify({ ...parse<Record<string, unknown>>(a.meta, {}), ...p }), a.id);
   enqueue({ workspaceId: a.workspace_id, projectId: a.project_id, type: "proxy", input: { assetId: a.id }, idempotencyKey: `proxy:${a.id}`, dependsOn: c.job.id, createdBy: c.job.created_by });
   return { durationMs: p.durationMs, hasVideo: p.hasVideo, hasAudio: p.hasAudio, width: p.width, height: p.height };
 }
@@ -126,7 +131,7 @@ async function proxyJob(c: JobCtx) {
 async function transcribeJob(c: JobCtx) {
   const src = asset(c.job.workspace_id, c.input.assetId);
   const proj = project(c.job.workspace_id, src.project_id);
-  const wav = one<Asset>(`SELECT * FROM asset WHERE project_id = ? AND kind = 'audio' ORDER BY created_at DESC LIMIT 1`, proj.id) ?? fail("The audio for listening is missing. Run the preview step again.");
+  const wav = one<Asset>(`SELECT * FROM asset WHERE project_id = ? AND workspace_id = ? AND kind = 'audio' AND json_extract(meta, '$.sourceId') = ? ORDER BY created_at DESC LIMIT 1`, proj.id, proj.workspace_id, src.id) ?? fail("The audio for listening is missing. Run the preview step again.");
   const pf = prefs(proj.workspace_id);
   const glossary = parse<GlossaryEntry[]>(pf?.glossary, []);
   const lang = proj.spoken_language === "auto" ? "auto" : proj.spoken_language;
@@ -198,7 +203,13 @@ async function suggestJob(c: JobCtx) {
   const { rows } = sourceLines(proj.id);
   const segs: Seg[] = rows.map((r) => ({ startMs: r.start_ms, endMs: r.end_ms, text: r.text.replace(/\n/g, " "), words: parse<Word[]>(r.words, []) }));
   const count = Math.max(1, Math.min(10, Number(c.input.count ?? 3)));
-  const ideas = suggestClips(segs, { count, ...(clipDefaults[proj.kind] ?? clipDefaults.podcast) });
+  const defaults = clipDefaults[proj.kind] ?? clipDefaults.podcast;
+  const source = latest(proj.id, "source");
+  const duration = source?.duration_ms ?? 0;
+  const ideas = suggestClips(segs, { count, ...defaults });
+  if (!ideas.length && duration >= 1000 && duration < defaults.minMs) {
+    ideas.push({ startMs: 0, endMs: duration, title: "Full short take", reason: "This recording is shorter than the usual clip range. Review the full take before publishing.", score: 0 });
+  }
   const existing = all<{ start_ms: number; end_ms: number }>(`SELECT start_ms, end_ms FROM clip WHERE project_id = ? AND status != 'dropped'`, proj.id);
   const clipIds: string[] = [];
   for (const idea of ideas) {
@@ -295,9 +306,12 @@ type OutputRow = { id: string; workspace_id: string; project_id: string; clip_id
 
 async function renderJob(c: JobCtx) {
   const out = one<OutputRow>(`SELECT * FROM output WHERE id = ? AND workspace_id = ?`, String(c.input.outputId), c.job.workspace_id) ?? fail("This export was removed.");
-  const liveClip = one<{ id: string; title: string; start_ms: number; end_ms: number; version: number }>(`SELECT * FROM clip WHERE id = ? AND workspace_id = ?`, out.clip_id, out.workspace_id) ?? fail("The clip for this export was removed.");
+  const sequence=readSequence(c.input.sequence);
+  if(c.input.sequence!==undefined&&(!sequence||out.clip_id!==null||!sourceMatches(sequence,out.workspace_id,out.project_id)||out.language||out.burn))fail("This sequence snapshot is invalid or its original recording changed.");
+  const seqBounds=sequence?bounds(sequence):null;
+  const liveClip = seqBounds?{id:"",title:"Sequence",start_ms:seqBounds.startMs,end_ms:seqBounds.endMs,version:0}:one<{ id: string; title: string; start_ms: number; end_ms: number; version: number }>(`SELECT * FROM clip WHERE id = ? AND workspace_id = ?`, out.clip_id, out.workspace_id) ?? fail("The clip for this export was removed.");
   const clipSnapshot = c.input.clip as { startMs?: number; endMs?: number; version?: number } | undefined;
-  const clip = clipSnapshot && Number.isInteger(clipSnapshot.startMs) && Number.isInteger(clipSnapshot.endMs) && Number.isInteger(clipSnapshot.version)
+  const clip = !sequence && clipSnapshot && Number.isInteger(clipSnapshot.startMs) && Number.isInteger(clipSnapshot.endMs) && Number.isInteger(clipSnapshot.version)
     ? { ...liveClip, start_ms: clipSnapshot.startMs!, end_ms: clipSnapshot.endMs!, version: clipSnapshot.version! }
     : liveClip;
   const proj = project(c.job.workspace_id, out.project_id);
@@ -326,6 +340,8 @@ async function renderJob(c: JobCtx) {
     lines = sliceLines(rows.map((r) => ({ startMs: r.start_ms, endMs: r.end_ms, text: r.text, words: parse<Word[] | null>(r.words, null) })), clip.start_ms, clip.end_ms);
   }
   const preset = PRESETS[out.preset];
+  const look = p.hasVideo ? creativeLook(c.input.look) : "original";
+  const frame = p.hasVideo ? creativeFrame(c.input.frame) : "fit";
   const key = storageKey(proj.workspace_id, proj.id, `render-${out.id}-${c.job.attempts}-${c.job.worker_id}.mp4`);
   const tempKey = `${key}.tmp`;
   const sidecarKey = `${key}.provenance.json`;
@@ -333,13 +349,15 @@ async function renderJob(c: JobCtx) {
   const srtKey = lines.length ? storageKey(proj.workspace_id, proj.id, `render-${out.id}-${c.job.attempts}-${c.job.worker_id}.srt`) : undefined;
   const tempSrtKey = srtKey ? `${srtKey}.tmp` : undefined;
   ensureDirFor(absPath(tempKey));
-  const ass = out.burn && lines.length ? toASS(lines, { width: preset.w, height: preset.h, font: BIN.captionFont, karaoke: lines.some((l) => l.words.length > 0) }) : undefined;
+  const style=captionStyle(c.input.captionStyle);
+  const ass = out.burn && lines.length ? toASS(lines, { width: preset.w, height: preset.h, font: BIN.captionFont, karaoke: lines.some((l) => l.words.length > 0), style }) : undefined;
   const renderDir = tmpDir(`${c.job.id}-${c.job.attempts}`);
   try {
-    await renderClip({
+    const options: Parameters<typeof renderClip>[0] = {
       src: absPath(src.storage_key), out: absPath(tempKey), workDir: renderDir, startMs: clip.start_ms, endMs: clip.end_ms,
-      preset: out.preset, hasVideo: p.hasVideo, hasAudio: p.hasAudio, ass, onProgress: (x) => c.beat(x * 0.95, `Rendering ${preset.label}`), signal: c.signal,
-    });
+      preset: out.preset, hasVideo: p.hasVideo, hasAudio: p.hasAudio, look, frame, ass, onProgress: (x) => c.beat(x * 0.95, `Rendering ${preset.label}`), signal: c.signal,
+    };
+    if(sequence){if(!p.hasVideo)fail("The sequence source must contain video.");await renderSequence(options,sequence);}else await renderClip(options);
   } catch (e) {
     rmSync(absPath(tempKey), { force: true });
     throw e;
@@ -356,7 +374,7 @@ async function renderJob(c: JobCtx) {
     writeProvenance(absPath(tempSidecarKey), {
       output_id: out.id, project_id: proj.id, created_at: now(), declaration: snapshot.declaration,
       ai_use: { transcription: sourceTrack?.engine || "whisper.cpp base", planner: plan?.planner || "rules" },
-      consent_refs: snapshot.consentRefs,
+      consent_refs: snapshot.consentRefs, render_treatment: { look, frame, ...(ass?{captionStyle:style}:{}) }, ...(sequence?{source_ranges:sequence}:{}),
     }, absPath(tempKey), keys);
     if (!verifyProvenance(readFileSync(absPath(tempSidecarKey)), readFileSync(absPath(tempKey)), keys.pubHex).ok) throw new Error("Provenance verification failed.");
     if (tempSrtKey) writeFileSync(absPath(tempSrtKey), toSRT(lines), "utf8");
@@ -369,7 +387,7 @@ async function renderJob(c: JobCtx) {
       const current = one<{ status: string; job_id: string | null }>(`SELECT status, job_id FROM output WHERE id = ? AND workspace_id = ?`, out.id, out.workspace_id);
       if (!active || c.signal.aborted || !current || current.job_id !== c.job.id || current.status !== "queued") return "inactive";
       const currentClip = one<{ start_ms: number; end_ms: number; version: number }>(`SELECT start_ms, end_ms, version FROM clip WHERE id = ? AND workspace_id = ?`, clip.id, out.workspace_id);
-      if (!currentClip || currentClip.start_ms !== clip.start_ms || currentClip.end_ms !== clip.end_ms || currentClip.version !== clip.version) return "The clip changed during rendering. Render it again.";
+      if (sequence ? !sourceMatches(sequence,out.workspace_id,out.project_id) : (!currentClip || currentClip.start_ms !== clip.start_ms || currentClip.end_ms !== clip.end_ms || currentClip.version !== clip.version)) return "The clip changed during rendering. Render it again.";
       const currentDeclaration = one<{ id: string; created_at: number; statement: string }>(`SELECT id, created_at, statement FROM declaration WHERE project_id = ? ORDER BY created_at DESC LIMIT 1`, proj.id);
       if (!currentDeclaration || currentDeclaration.id !== snapshot.declaration.id || currentDeclaration.created_at !== snapshot.declaration.created_at) return "The creator declaration changed during rendering. Render again to create fresh signed provenance.";
       const currentConsents = renderConsentSnapshot(proj.id, clip.start_ms, clip.end_ms);
@@ -380,7 +398,7 @@ async function renderJob(c: JobCtx) {
       renameSync(absPath(tempSidecarKey), absPath(sidecarKey));
       if (tempSrtKey && srtKey) renameSync(absPath(tempSrtKey), absPath(srtKey));
       assetId = newId("ast");
-      run(`INSERT INTO asset (id, workspace_id, project_id, kind, storage_key, filename, mime, bytes, sha256, duration_ms, width, height, meta, created_at) VALUES (?, ?, ?, 'render', ?, ?, 'video/mp4', ?, ?, ?, ?, ?, ?, ?)`, assetId, proj.workspace_id, proj.id, key, filename, mediaBytes, mediaHash, clip.end_ms - clip.start_ms, preset.w, preset.h, JSON.stringify({ outputId: out.id, clipId: clip.id, provenance: PROVENANCE_LABEL, sidecar: path.basename(absPath(sidecarKey)) }), now());
+      run(`INSERT INTO asset (id, workspace_id, project_id, kind, storage_key, filename, mime, bytes, sha256, duration_ms, width, height, meta, created_at) VALUES (?, ?, ?, 'render', ?, ?, 'video/mp4', ?, ?, ?, ?, ?, ?, ?)`, assetId, proj.workspace_id, proj.id, key, filename, mediaBytes, mediaHash, seqBounds?.durationMs ?? clip.end_ms - clip.start_ms, preset.w, preset.h, JSON.stringify({ outputId: out.id, clipId: sequence?null:clip.id, ...(sequence?{sequence}:{}), look, frame, ...(ass?{captionStyle:style}:{}), provenance: PROVENANCE_LABEL, sidecar: path.basename(absPath(sidecarKey)) }), now());
       if (srtKey && tempSrtKey) run(`INSERT INTO asset (id, workspace_id, project_id, kind, storage_key, filename, mime, bytes, sha256, meta, created_at) VALUES (?, ?, ?, 'caption', ?, ?, 'application/x-subrip', ?, ?, ?, ?)`, newId("ast"), proj.workspace_id, proj.id, srtKey, `${slug}-${out.language}.srt`, srtBytes, srtHash, JSON.stringify({ outputId: out.id }), now());
       run(`UPDATE output SET status = 'ready', asset_id = ?, note = NULL, updated_at = ? WHERE id = ?`, assetId, now(), out.id);
       run(`UPDATE job SET status = 'succeeded', output = ?, progress = 1, stage = 'done', lease_until = NULL, finished_at = ? WHERE id = ?`, JSON.stringify({ outputId: out.id, preset: out.preset, bytes: mediaBytes, provenance: PROVENANCE_LABEL }), now(), c.job.id);

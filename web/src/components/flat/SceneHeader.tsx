@@ -54,7 +54,7 @@ function EditableTitle({ value, label, disabledReason, onSave }: {
     );
   }
   const trigger = (
-    <button ref={button} type="button" className="fs-title-btn" aria-label={`${label}: ${value}`} aria-disabled={disabledReason ? true : undefined}
+    <button ref={button} type="button" className="fs-title-btn" title={value} data-full-title={value} aria-label={`${label}: ${value}`} aria-disabled={disabledReason ? true : undefined}
        onClick={() => { if (!disabledReason) { cancelled.current = false; startEditing(); } }}>
       <span>{value}</span>
       <PencilSimple size={16} aria-hidden="true" className="fs-title-icon" />

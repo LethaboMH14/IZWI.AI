@@ -4,6 +4,9 @@ import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { BIN } from "./env";
 import { ffmpeg, runTool, ToolError } from "./media";
+import { creativeLook, creativeFrame, LOOKS, type LookId, type FrameId } from "../lib/creative-look";
+import {bounds,type Sequence} from "./sequence";
+import {fadeForPart} from "../lib/sequence-transition";
 
 export const PRESETS = {
   vertical: { label: "9:16 vertical", w: 1080, h: 1920, crf: 21, abr: "128k", use: "Reels, Shorts, TikTok" },
@@ -16,7 +19,7 @@ export const isPreset = (p: string): p is PresetId => Object.hasOwn(PRESETS, p);
 
 export async function renderClip(o: {
   src: string; out: string; workDir: string; startMs: number; endMs: number; preset: PresetId;
-  hasVideo: boolean; hasAudio: boolean; ass?: string; onProgress?: (p: number) => void; signal?: AbortSignal;
+  hasVideo: boolean; hasAudio: boolean; look?: LookId; frame?: FrameId; fadeInMs?: number; fadeOutMs?: number; ass?: string; onProgress?: (p: number) => void; signal?: AbortSignal;
 }) {
   const P = PRESETS[o.preset];
   const dur = o.endMs - o.startMs;
@@ -44,14 +47,25 @@ export async function renderClip(o: {
     }
   }
   const parts: string[] = [];
+  const grade = LOOKS[creativeLook(o.look)].filter;
+  const fades:string[]=[],audioFades:string[]=[];
+  const fadeIn=Math.min(Math.max(o.fadeInMs??0,0),Math.floor(dur/2));
+  const fadeOut=Math.min(Math.max(o.fadeOutMs??0,0),Math.floor(dur/2));
+  if(fadeIn){const d=(fadeIn/1000).toFixed(3);fades.push(`fade=t=in:st=0:d=${d}`);audioFades.push(`afade=t=in:st=0:d=${d}`);}
+  if(fadeOut){const d=(fadeOut/1000).toFixed(3),st=((dur-fadeOut)/1000).toFixed(3);fades.push(`fade=t=out:st=${st}:d=${d}`);audioFades.push(`afade=t=out:st=${st}:d=${d}`);}
+  const finish = (grade ? ","+grade : "")+",setsar=1,format=yuv420p"+(fades.length?","+fades.join(","):"")+subs;
   if (o.hasVideo) {
-    parts.push(
-      `[0:v]split=2[a][b]`,
-      `[a]scale=${P.w}:${P.h}:force_original_aspect_ratio=increase,crop=${P.w}:${P.h},boxblur=luma_radius=40:luma_power=2,eq=brightness=-0.05[bg]`,
-      `[b]scale=${P.w}:${P.h}:force_original_aspect_ratio=decrease[fg]`,
-      `[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p${subs}[v]`,
-    );
-    if (o.hasAudio) parts.push(`[0:a]${normalization},aresample=48000[aout]`);
+    if (creativeFrame(o.frame)==="fill") {
+      parts.push(`[0:v]scale=${P.w}:${P.h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop=${P.w}:${P.h}${finish}[v]`);
+    } else {
+      parts.push(
+        `[0:v]split=2[a][b]`,
+        `[a]scale=${P.w}:${P.h}:force_original_aspect_ratio=increase,crop=${P.w}:${P.h},boxblur=luma_radius=40:luma_power=2,eq=brightness=-0.05[bg]`,
+        `[b]scale=${P.w}:${P.h}:force_original_aspect_ratio=decrease[fg]`,
+        `[bg][fg]overlay=(W-w)/2:(H-h)/2${finish}[v]`,
+      );
+    }
+    if (o.hasAudio) parts.push(`[0:a]${normalization},aresample=48000${audioFades.length?","+audioFades.join(","):""}[aout]`);
   } else {
     parts.push(
       `color=c=0xFAF8F4:s=${P.w}x${P.h}:r=30:d=${(dur / 1000).toFixed(3)}[bg]`,
@@ -65,4 +79,19 @@ export async function renderClip(o: {
   if (o.hasAudio) args.push("-map", "[aout]", "-c:a", "aac", "-b:a", P.abr);
   args.push("-t", (dur / 1000).toFixed(3), "-c:v", "libx264", "-preset", "veryfast", "-crf", String(P.crf), "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart", "-f", "mp4", o.out); // explicit muxer: the release step renders to a .mp4.tmp name first
   await ffmpeg(args, { totalMs: dur, onProgress: o.onProgress, signal: o.signal, cwd: o.workDir });
+}
+
+/** Render each ordered source range using the ordinary export renderer, then join the compatible streams. */
+export async function renderSequence(o:Parameters<typeof renderClip>[0],sequence:Sequence){
+ const total=bounds(sequence).durationMs;
+ mkdirSync(o.workDir,{recursive:true});
+ let done=0;
+ const names:string[]=[];
+ for(const [i,p] of sequence.parts.entries()){
+  const name=`part-${i}.mp4`,dur=p.endMs-p.startMs;
+  await renderClip({...o,...fadeForPart(sequence.transition,i,sequence.parts.length,dur),out:path.join(o.workDir,name),workDir:path.join(o.workDir,`work-${i}`),startMs:p.startMs,endMs:p.endMs,ass:undefined,onProgress:x=>o.onProgress?.((done+x*dur)/total*.94)});
+  names.push(name);done+=dur;
+ }
+ writeFileSync(path.join(o.workDir,"sequence.txt"),names.map(n=>`file '${n}'`).join("\n"),"utf8");
+ await ffmpeg(["-f","concat","-safe","1","-i","sequence.txt","-c","copy","-movflags","+faststart","-f","mp4",o.out],{cwd:o.workDir,totalMs:total,signal:o.signal,onProgress:x=>o.onProgress?.(.94+.06*x)});
 }

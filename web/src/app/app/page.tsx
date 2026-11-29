@@ -10,9 +10,11 @@ import "../stories.css";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
+export default async function Home({searchParams}:{searchParams:Promise<{open?:string}>}) {
   const ctx = await pageCtx();
   const rows = projectList(ctx);
+  const requested=(await searchParams).open;
+  const needStory=rows.length===0&&typeof requested==="string"&&["studio","spatial","room","protect","publish"].includes(requested);
   const ws = one<{ name: string }>(`SELECT name FROM organization WHERE id = ?`, ctx.workspaceId);
   const cards: StoryCard[] = rows.map((p) => ({
     id: p.id,
@@ -27,7 +29,7 @@ export default async function Home() {
   }));
   return (
     <div className="st-page">
-      <StoriesBoard cards={cards} workspace={ws?.name ?? "Workspace"} newStory={<NewStory empty={cards.length === 0} />} />
+      <StoriesBoard cards={cards} workspaceId={ctx.workspaceId} workspace={ws?.name ?? "Workspace"} needStory={needStory} newStory={<NewStory empty={cards.length === 0} />} />
     </div>
   );
 }

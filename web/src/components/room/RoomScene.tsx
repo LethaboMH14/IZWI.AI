@@ -1,15 +1,139 @@
 "use client";
+
+import { Html } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { easing } from 'maath';
 import { useEffect, useMemo, useRef } from 'react';
-import * as THREE from 'three';
-function Interior({peaks, selected, onSelect}:{peaks:number[]; selected:number|null; onSelect:(index:number)=>void}) {
- const {camera, invalidate} = useThree(); const animation = useRef<{start:number; from:THREE.Vector3; to:THREE.Vector3; target:THREE.Vector3}|null>(null);
- useEffect(() => { const a = selected === null ? 0 : selected * Math.PI*2/5; animation.current = {start:performance.now(), from:camera.position.clone(), to:selected === null ? new THREE.Vector3(0,8,12) : new THREE.Vector3(Math.sin(a)*7,4,Math.cos(a)*7), target:selected === null ? new THREE.Vector3(0,0,0) : new THREE.Vector3(Math.sin(a)*4,0,Math.cos(a)*4)}; invalidate(); },[selected,camera,invalidate]);
- useFrame(() => { const a=animation.current; if (!a) return; const t=Math.min(1,(performance.now()-a.start)/650), ease=1-Math.pow(1-t,3); camera.position.lerpVectors(a.from,a.to,ease); camera.lookAt(a.target); if(t<1) invalidate(); else animation.current=null; });
- const samples=useMemo(() => peaks.length <= 120 ? peaks : Array.from({length:120},(_,i)=>peaks[Math.floor(i*peaks.length/120)]),[peaks]);
- return <><color attach="background" args={['#110d09']}/><fog attach="fog" args={['#20150c',12,35]}/><ambientLight intensity={0.6}/><pointLight position={[0,7,0]} color="#ffb85e" intensity={75}/><pointLight position={[-7,4,-5]} color="#c4712e" intensity={32}/>
- <mesh rotation={[-Math.PI/2,0,0]}><planeGeometry args={[50,50]}/><meshStandardMaterial color="#1c1712" metalness={0.65} roughness={0.42}/></mesh><gridHelper args={[30,30,'#805126','#4e3925']} position={[0,.01,0]} material-transparent material-opacity={0.12}/>
- {samples.map((v,i) => { const a=i*Math.PI*2/samples.length, h=.06+Math.min(1,Math.abs(Number.isFinite(v)?v:0))*1.2; return <mesh key={i} position={[Math.sin(a)*2,h/2+.03,Math.cos(a)*2]}><boxGeometry args={[.055,h,.055]}/><meshStandardMaterial color="#e5a448" emissive="#bf6d1c" emissiveIntensity={1.4}/></mesh>; })}
- {Array.from({length:5},(_,i)=>{const a=i*Math.PI*2/5;return <group key={i} position={[Math.sin(a)*4,0,Math.cos(a)*4]} onClick={(event)=>{event.stopPropagation();onSelect(i)}}><mesh position={[0,.18,0]}><cylinderGeometry args={[.7,.85,.36,48]}/><meshStandardMaterial color="#574536" metalness={.75} roughness={.35}/></mesh><mesh position={[0,.37,0]}><cylinderGeometry args={[.65,.65,.025,48]}/><meshStandardMaterial color="#aa6829" emissive="#a45513" emissiveIntensity={selected===i?1.8:.6}/></mesh></group>})}</>;
+import { CatmullRomCurve3, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import type { StageCount } from '@/lib/stage-counts';
+import { SCENE_DRIVE } from '@/lib/gpu-tier';
+import { SceneRuntime, type SceneCallbacks } from '../scene3d/SceneRuntime';
+
+type RoomProps = {
+  peaks: number[];
+  stages: StageCount[];
+  selected: number | null;
+  onSelect: (index: number) => void;
+};
+
+const OVERVIEW = [0, 8, 12] as const;
+const STATION_RADIUS = 4.3;
+
+function VoiceStrand({ peaks }: { peaks: number[] }) {
+  const strand = useRef<Mesh>(null);
+  const ink = useRef<MeshStandardMaterial>(null);
+  const phase = useRef(0);
+  const path = useMemo(() => {
+    if (!peaks.length) return null;
+    const count = Math.max(8, Math.min(120, peaks.length));
+    return new CatmullRomCurve3(Array.from({ length: count }, (_, i) => {
+      const raw = peaks[Math.floor(i * peaks.length / count)];
+      const amplitude = Number.isFinite(raw) ? Math.min(1, Math.abs(raw)) : 0;
+      const angle = i / count * Math.PI * 2;
+      const radius = 2.02 + amplitude * .48;
+      return new Vector3(Math.sin(angle) * radius, .25 + amplitude * .65, Math.cos(angle) * radius);
+    }), true, 'centripetal');
+  }, [peaks]);
+
+  useFrame((_, delta) => {
+    if (document.hidden || !strand.current || !ink.current) return;
+    // Advance only while frames render, including when the demand loop wakes.
+    phase.current += Math.min(delta, .05);
+    const breath = Math.sin(phase.current * .95);
+    strand.current.scale.setScalar(1 + .022 * breath);
+    ink.current.emissiveIntensity = 1.05 + .18 * breath;
+  });
+
+  if (!path) return null;
+  return (
+    <mesh ref={strand}>
+      <tubeGeometry args={[path, 240, .036, 8, true]} />
+      <meshStandardMaterial ref={ink} color="#ffd294" emissive="#eb861d" emissiveIntensity={1.05} metalness={.2} roughness={.25} />
+    </mesh>
+  );
 }
-export default function RoomScene({peaks,selected,onFailure,onSelect}:{peaks:number[];selected:number|null;onFailure:()=>void;onSelect:(index:number)=>void}) {return <Canvas frameloop="demand" dpr={[1,1.5]} camera={{position:[0,8,12],fov:45}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();onFailure()},{once:true})}><Interior peaks={peaks} selected={selected} onSelect={onSelect}/></Canvas>}
+
+function Interior({ peaks, stages, selected, onSelect }: RoomProps) {
+  const { camera, gl, pointer } = useThree();
+  const lookAt = useRef(new Vector3());
+  const orbit = useRef({ angle: 0, radius: 12, height: 8 });
+  const previousSelection = useRef(selected);
+  const focus = useRef(new Vector3());
+  const stationCount = stages.length;
+  const angleOf = (index: number) => (index + .5) / stationCount * Math.PI * 2;
+
+  useEffect(() => { camera.lookAt(lookAt.current); }, [camera]);
+  useEffect(() => {
+    if (previousSelection.current === selected) return;
+    previousSelection.current = selected;
+    gl.domElement.dispatchEvent(new Event(SCENE_DRIVE, { bubbles: true }));
+  }, [gl, selected]);
+
+  useFrame((_, frameDelta) => {
+    if (document.hidden) return;
+    const delta = Math.min(frameDelta, .05);
+    if (selected === null) {
+      easing.dampAngle(orbit.current, 'angle', pointer.x * .18, .38, delta);
+      easing.damp(orbit.current, 'radius', 12, .38, delta);
+      easing.damp(orbit.current, 'height', 8 + pointer.y * .42, .38, delta);
+      focus.current.set(0, .15, 0);
+    } else {
+      const angle = (selected + .5) / stationCount * Math.PI * 2;
+      easing.dampAngle(orbit.current, 'angle', angle, .38, delta);
+      easing.damp(orbit.current, 'radius', 8.7, .38, delta);
+      easing.damp(orbit.current, 'height', 5.3, .38, delta);
+      focus.current.set(Math.sin(angle) * 2.45, .35, Math.cos(angle) * 2.45);
+    }
+    const { angle, radius, height } = orbit.current;
+    camera.position.set(Math.sin(angle) * radius, height, Math.cos(angle) * radius);
+    easing.damp3(lookAt.current, focus.current, .38, delta);
+    camera.lookAt(lookAt.current);
+  });
+
+  return (
+    <>
+      <color attach="background" args={['#15100c']} />
+      <fog attach="fog" args={['#251910', 13, 32]} />
+      <ambientLight color="#ffd9b0" intensity={.47} />
+      <pointLight position={[-2, 6, 1.5]} color="#ffb85e" intensity={100} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[46, 46]} />
+        <meshStandardMaterial color="#2c231b" metalness={.42} roughness={.36} />
+      </mesh>
+      <gridHelper args={[30, 30, '#8a643d', '#584331']} position={[0, .01, 0]} material-transparent material-opacity={.21} />
+      <VoiceStrand peaks={peaks} />
+      {stages.map((stage, index) => {
+        const angle = angleOf(index);
+        const active = selected === index;
+        const edge = stage.tone === 'held' ? '#b86c56' : '#d18c3e';
+        return (
+          <group key={stage.id} position={[Math.sin(angle) * STATION_RADIUS, 0, Math.cos(angle) * STATION_RADIUS]} rotation={[0, angle, 0]}>
+            <mesh position={[0, .105, 0]} onClick={event => { event.stopPropagation(); onSelect(index); }}>
+              <boxGeometry args={[1.72, .21, 1.03]} />
+              <meshStandardMaterial color="#191612" emissive={edge} emissiveIntensity={active ? .38 : .15} metalness={.52} roughness={.3} />
+            </mesh>
+            <mesh position={[0, .23, 0]} onClick={event => { event.stopPropagation(); onSelect(index); }}>
+              <boxGeometry args={[1.78, .045, 1.09]} />
+              <meshPhysicalMaterial color={edge} metalness={.23} roughness={.22} clearcoat={1} clearcoatRoughness={.17}
+                transparent opacity={.69} emissive={edge} emissiveIntensity={active ? .28 : .06} />
+            </mesh>
+            <Html center position={[0, .34, 0]} zIndexRange={[5, 1]} style={{ pointerEvents: 'none' }}>
+              <span className="izwi-plate-label" aria-hidden="true" data-active={active}>
+                {stage.label}{stage.count && <b>{stage.count}</b>}
+              </span>
+            </Html>
+          </group>
+        );
+      })}
+    </>
+  );
+}
+
+export default function RoomScene({ onFailure, onLive, onReport, ...room }: SceneCallbacks & RoomProps) {
+  return (
+    <Canvas frameloop="demand" dpr={1} shadows={false} camera={{ position: [...OVERVIEW], fov: 43 }}>
+      <SceneRuntime {...{ onFailure, onLive, onReport }} />
+      <Interior {...room} />
+    </Canvas>
+  );
+}

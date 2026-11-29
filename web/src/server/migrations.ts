@@ -472,6 +472,33 @@ CREATE TABLE model_route (
 CREATE INDEX model_route_provider ON model_route(provider_id);
 `,
   },
+  {
+    version: 8,
+    name: "ordered batch media intake",
+    sql: `
+CREATE TABLE batch_take (
+ workspace_id TEXT NOT NULL REFERENCES organization(id) ON DELETE CASCADE,
+ project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+ slot INTEGER NOT NULL CHECK(slot BETWEEN 0 AND 11),
+ total INTEGER NOT NULL CHECK(total BETWEEN 2 AND 12),
+ filename TEXT NOT NULL,
+ storage_key TEXT NOT NULL UNIQUE,
+ bytes INTEGER NOT NULL CHECK(bytes > 0),
+ PRIMARY KEY(project_id,slot)
+);
+`,
+  },
+  {
+    version: 9,
+    name: "private sequence drafts",
+    sql: `CREATE TABLE sequence_draft (
+      project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+      workspace_id TEXT NOT NULL REFERENCES organization(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+      data TEXT NOT NULL CHECK(json_valid(data)), revision INTEGER NOT NULL CHECK(revision > 0), updated_at INTEGER NOT NULL,
+      PRIMARY KEY(project_id,user_id)
+    );`,
+  },
 ];
 
 function reconcileStudioHistory() {
