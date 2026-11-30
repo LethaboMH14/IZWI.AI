@@ -19,3 +19,10 @@ Date / milestone / owner / branch and commit / objective / changes and files / t
 - Rebuilt downloadable reference library and master-plan HTML with inline image data; no image folder or network needed. Six detail crops from existing original composition study plus three original full-size visuals in gallery. Master plan contains three embedded concept images.
 - Offline Chromium content render: gallery 9/9 and master plan 3/3 embedded images decoded; ZIP integrity passed. Direct file navigation was blocked by test-environment browser policy, so content was loaded into the offline browser for validation.
 - External film stills and Lovable screenshot could not be downloaded; retained labelled original source links only. No false source attribution. Strategy unchanged; no application or Lovable code changes.
+
+## 2026-11-30 — Creative Lab E001 / The Mechanical Bloom
+- Designed an eight-second 9:16 original mechanical-flower microfilm prompt for a controlled Meta Vibes versus GPT/tool-assisted comparison.
+- Read upstream REA and rea-video skill instructions; no registered CLI or working download connection in the render environment. Applied manual shot/keyframe/provenance review; no claim of REA CLI execution.
+- Produced original procedural 3D mesh/hinge/gear animation using Python/VTK PBR/EGL and OpenCV, with synthesized original stereo audio and FFmpeg assembly. No external media or paid generation calls; compute/subscription costs unmeasured.
+- Export validated: H.264 720x1280, 24 fps, 192 frames, 8 seconds, AAC stereo, complete FFmpeg decode. Five sampled keyframes inspected; framing and floor brightness revised before full render. Stylized 3D, not verified photorealism; no true optical DOF or physically simulated wet reflections.
+- Meta Vibes output not yet supplied; comparison pending. Voice Lab not exercised (no narration). No publication or product code changes.
