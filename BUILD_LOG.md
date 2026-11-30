@@ -14,3 +14,8 @@ Date / milestone / owner / branch and commit / objective / changes and files / t
 - Set Lovable project knowledge to v1.0, preserving its code and managed rules.
 - Created work briefs #22 legacy audit, #23 creative lab, #24 voice lab, #25 product, #26 media network. These are queued briefs, not active workers.
 - No publishing, deployment, paid generation or destructive changes performed.
+
+## 2026-11-30 — M000.2 / Offline reference packaging fix
+- Rebuilt downloadable reference library and master-plan HTML with inline image data; no image folder or network needed. Six detail crops from existing original composition study plus three original full-size visuals in gallery. Master plan contains three embedded concept images.
+- Offline Chromium content render: gallery 9/9 and master plan 3/3 embedded images decoded; ZIP integrity passed. Direct file navigation was blocked by test-environment browser policy, so content was loaded into the offline browser for validation.
+- External film stills and Lovable screenshot could not be downloaded; retained labelled original source links only. No false source attribution. Strategy unchanged; no application or Lovable code changes.
