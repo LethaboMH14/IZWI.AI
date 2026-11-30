@@ -47,3 +47,7 @@ Date / milestone / owner / branch and commit / objective / changes and files / t
 
 ## 2026-12-01 — E003–E005 v2 owner approval
 - Owner selected the three extended paper-craft, low-poly-look and graphic-novel sequences over E006–E008. Priorities locked, v1 masters retained unchanged. Verified 12 frames and 4.2 seconds per v2 GIF; archive includes all six GIFs and SHA-256 manifest. Visual masters and constraints recorded in docs/creative-lab/APPROVED_VISUAL_PRIORITIES.md. No binary upload, full-rate film claim, paid call, publication or application code change.
+
+## 2026-12-01 — E009 Platform Four v2 preproduction
+- Authored new 180-second South African noir graphic-novel screenplay and 36 contiguous five-second shot briefs (4,320 planned frames, 206 spoken words), casting/recording brief, model-sheet and shot prompts, draft captions, sound plan, swarm-role handoffs, rights and review templates, quality gates. Prior Deep Research workprint was reported but not accessible; this is independent v2, not its recovered screenplay.
+- Verified approved E005 v2 GIF hash matches locked master; preserved unchanged GIF and extracted 12-frame contact sheet in local downloadable 13-entry production package. ZIP integrity, planned timings and offline HTML mobile layout/images checked. No new shot artwork, voice recording, video render, or actual swarm execution in this pass. Native South African performer and actual playback QA remain release gates; no app code changes, paid calls or publication.
