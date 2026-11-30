@@ -1,3 +1,10 @@
+# IZWI AI — active post-hackathon direction
+
+Start with [MASTER_PLAN.md](MASTER_PLAN.md), [BUILD_LOG.md](BUILD_LOG.md) and [AGENTS.md](AGENTS.md). The new objective is a validated, original story-to-video pipeline and conversational creative product. The material below is historical hackathon-era context, not active requirements. Preserve it for engineering reuse and evidence; do not treat its status, pricing or scope as current.
+
+<details>
+<summary>Historical README (superseded)</summary>
+
 # IZWI AI
 **Create · Localise · Protect · Publish · Earn**
 
@@ -41,3 +48,5 @@ The full five-stage vision stays visible, while advanced dubbing, social integra
 
 ## Licensing
 The existing [MIT licence](LICENSE) is retained. Third-party software, model weights, fonts, Figma/community assets and generated artwork have separate provenance considerations; see [asset rights](assets/RIGHTS.md). No third-party source code or model weights are vendored here.
+
+</details>
